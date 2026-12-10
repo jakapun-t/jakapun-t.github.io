@@ -86,6 +86,9 @@ export async function buildCourse(slug, { dev = false, released = false } = {}) 
       install: meta.install ?? course.install ?? null,
       // `code: collapsed` in course.yml or front matter folds the code cells; a lesson's `code: open` unfolds them
       codeCollapsed: (meta.code ?? course.code) === 'collapsed',
+      // `prompt_switch: true` (course.yml or front matter): each bilingual prompt gets its own ไทย | EN buttons (talks, 2026-12)
+      promptSwitch: (meta.prompt_switch ?? course.prompt_switch) === true,
+      promptLang: course.lang === 'en' ? 'en' : 'th',
       chartData: meta.chart_data ?? null, // default table for plot cells' cols= snippets
       chartDataName: meta.chart_data_name ?? null,
       installShown: false,
@@ -192,6 +195,9 @@ export function writePages(outDir, slug, pages) {
   fs.mkdirSync(dir, { recursive: true });
   for (const p of pages) fs.writeFileSync(path.join(dir, p.name), p.html);
   copyFonts(outDir);
+  // a course's files/ folder (e.g. a talk's practice PDF) is linked from its pages by a plain relative link
+  const files = path.join(COURSES_DIR, slug, 'files');
+  if (fs.existsSync(files)) for (const f of fs.readdirSync(files)) fs.copyFileSync(path.join(files, f), path.join(dir, f));
 }
 
 async function main() {

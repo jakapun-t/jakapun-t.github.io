@@ -373,3 +373,37 @@ html.print-slides .fx-code .ln { opacity: 1 !important; background: none !import
 .fx .fig-media:has(> .diagram-wide) { align-self: stretch; }
 .fx .fig-media:has(> .diagram-wide) { align-items: stretch; }
 .fx .fig .diagram.diagram-wide { width: 100%; max-width: 100%; height: auto; max-height: calc(480 * var(--u)); min-width: 0; }
+
+/* a focus block that is only a list (talks): one left-aligned block, centred on the frame */
+.fx-list-only ol, .fx-list-only ul { text-align: left; width: fit-content; max-width: 100%; margin: 0 auto; padding-left: 1.4em; }
+.fx-list-only li { margin: 0.35em 0; padding-left: 0.2em; }
+
+/* YouTube clips on the projector: as tall as the frame allows */
+.fx-frame .yt-frame { max-width: none; width: auto; height: min(52vh, 400px); }
+.fx-frame .yt-card { max-width: none; width: auto; height: min(52vh, 400px); }
+.fx-frame .yt-frame.yt-short, .fx-frame .yt-card.yt-short { aspect-ratio: 9 / 16; }
+
+/* chat-look prompt (reply: / tip:) on the projector: readable chat sizes, left-aligned, so an opened answer fits */
+.fx-frame .prompt-chat { text-align: left; }
+.fx-frame .prompt-chat .prompt-user .prompt-text { font-size: 24px !important; line-height: 1.5 !important; text-align: left; }
+.fx-frame .chat-reply > summary { font-size: 18px !important; }
+.fx-frame .chat-ai p { font-size: 22px !important; line-height: 1.45 !important; margin: 0 0 4px !important; text-align: left !important; }
+.fx-frame .chat-ai::before { font-size: 16px; }
+.fx-frame .chat-tip { font-size: 20px !important; text-align: left !important; }
+.fx-frame .prompt-chat .prompt-user { padding: 8px 18px 2px; }
+.fx-frame .chat-reply { margin: 2px 18px 6px; }
+.fx-frame .chat-tip { padding: 6px 18px 8px; }
+
+/* prompt library on the projector: the opened job takes the frame; tap its header to go back to the tiles */
+.fx-frame .plib { width: min(1080px, 92vw); margin: 0 auto; text-align: left; }
+.fx-frame .plib:has(.plib-item[open]) .plib-item:not([open]) { display: none; }
+.fx-frame .plib-title { font-size: 22px !important; }
+.fx-frame .plib-sub { font-size: 18px !important; }
+.fx-frame .plib-bubble { font-size: 21px !important; line-height: 1.45 !important; }
+.fx-frame .plib-chat { gap: 8px; padding: 10px 16px 12px; max-height: 400px; overflow-y: auto; }
+.fx-frame .plib-next-label { font-size: 17px !important; }
+
+.fx-frame .plib-for { font-size: 19px !important; }
+.fx-frame .plib-way .plib-bubble { font-size: 17px !important; }
+.fx-frame .plib-way .chat-ai p { font-size: 17px !important; }
+.fx-frame .plib-chat { max-height: 330px; }

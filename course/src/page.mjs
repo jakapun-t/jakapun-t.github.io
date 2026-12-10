@@ -37,7 +37,16 @@ export function pageHtml({ course, meta, lessonPad, sectionsHtml, toc, sectionCo
   const title = `L${lessonPad} · ${meta.title} · ${course.title}`;
   const totalLessons = course.lessons ?? (course.schedule ?? []).filter((e) => e.lesson != null).length;
 
-  const pills = [`<li class="pill pill-accent">${T(UI.lessonOf(lesson, totalLessons || null))}</li>`, `<li class="pill">${T(UI.sections(sectionCount))}</li>`];
+  // course.yml `kind: talk`: a one-off special talk, not lesson N of a course (published open, see publish-talk.mjs)
+  const isTalk = course.kind === 'talk';
+  // front matter `banner_art: images/x.svg`: a picture on the right of the banner (talks, 2026-12)
+  let bannerArt = '';
+  if (meta.banner_art && /\.svg$/.test(meta.banner_art)) {
+    const f = path.join(COURSE_DIR, 'courses', course.slug, meta.banner_art);
+    if (fs.existsSync(f)) bannerArt = fs.readFileSync(f, 'utf8').replace(/<\?xml[^>]*>\s*/, '').replace(/<script[\s\S]*?<\/script>/gi, '').replace(/<title>[\s\S]*?<\/title>/, '');
+  }
+  const pills = [`<li class="pill pill-accent">${T(isTalk ? ['การบรรยายพิเศษ', 'Special talk'] : UI.lessonOf(lesson, totalLessons || null))}</li>`, `<li class="pill">${T(UI.sections(sectionCount))}</li>`];
+  if (isTalk && meta.duration_th) pills.push(`<li class="pill">${T([meta.duration_th, meta.duration_en ?? meta.duration_th])}</li>`);
   // preview only: published builds never contain an unreleased lesson
   if (release && !release.released) pills.unshift(`<li class="pill badge-unreleased">${T(UI.unreleased(formatDate(release.date)))}</li>`);
   const date = formatDate(scheduled?.date);
@@ -87,8 +96,11 @@ ${hasMath(sectionsHtml + focusDeck) ? katexCss(fontsUrl) : ''}
 <div class="wrap topbar-inner">
 <nav class="crumbs" aria-label="เส้นทาง / Breadcrumb">
 <a class="crumb crumb-site" href="${SITE}" lang="en">${esc(course.teacher ?? 'Home')}</a><span class="crumb-sep" aria-hidden="true">›</span>
-<a class="crumb" href="${SITE}?materials">${T(UI.classMaterials)}</a><span class="crumb-sep" aria-hidden="true">›</span>
-<a class="crumb crumb-course" href="index.html" lang="en"${isHome ? ' aria-current="page"' : ''}>${esc(course.title)}</a>
+${isTalk
+  ? `<a class="crumb" href="${SITE}#teaching">${T(['การบรรยายพิเศษ', 'Talks'])}</a><span class="crumb-sep" aria-hidden="true">›</span>
+<span class="crumb crumb-course" aria-current="page">${esc(meta.title)}</span>`
+  : `<a class="crumb" href="${SITE}?materials">${T(UI.classMaterials)}</a><span class="crumb-sep" aria-hidden="true">›</span>
+<a class="crumb crumb-course" href="index.html" lang="en"${isHome ? ' aria-current="page"' : ''}>${esc(course.title)}</a>`}
 </nav>
 <div class="top-actions">
 <div class="lang-switch" role="group" aria-label="ภาษา / Language">
@@ -99,9 +111,10 @@ ${focusDeck ? `<button type="button" class="btn btn-dark btn-focus" data-fx="ope
 </div>
 </header>
 <div class="banner"${editable && frontMatter ? ` data-src="${frontMatter.line}-${frontMatter.end}"` : ''}>
-<div class="wrap banner-inner">
+<div class="wrap banner-inner${bannerArt ? ' banner-has-art' : ''}">
+${bannerArt ? `<div class="banner-art" aria-hidden="true">${bannerArt}</div>` : ''}
 <ul class="pills">${pills.join('')}</ul>
-<h1 lang="en">${esc(meta.title)}</h1>
+<h1 lang="${/[\u0E00-\u0E7F]/.test(meta.title) ? 'th' : 'en'}">${esc(meta.title)}</h1>
 ${meta.title_th ? `<p class="banner-sub" data-only="th">${esc(meta.title_th)}</p>` : ''}
 <p class="banner-lead"><span data-only="th">${esc(leadTh ?? '')}</span><span data-only="en" lang="en">${esc(leadEn ?? '')}</span></p>
 ${isHome || !focusDeck ? '' : `<div class="banner-actions"><button type="button" class="btn btn-light" data-print-slides aria-describedby="pdf-hint">${icon('pdf', 16)}${T(['ดาวน์โหลด PDF (สไลด์)', 'Download PDF (slides)'])}</button><span class="banner-hint" id="pdf-hint">${T(['เปิดหน้าต่างพิมพ์ แล้วเลือก "บันทึกเป็น PDF"', 'Opens the print window; choose "Save as PDF"'])}</span></div>`}

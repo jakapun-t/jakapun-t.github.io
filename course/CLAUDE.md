@@ -272,6 +272,8 @@ focus mode is a `::: focus {page=false}` with one `$\displaystyle ...$` line. Th
   **Prompt** button in that cell's header, opening the prompt above the code. Use it for "the
   plain-words prompt that writes this code". The PDF always shows it.
   `{attach open}` starts with the prompt opened (used in the groupby sections).
+- **prompt reply / tip (added 2026-12, talks L01-S10):** a th/en prompt with `reply: |` (the real answer; lines starting with `|` make a table) and/or `tip: |` (a deeper follow-up prompt) renders as a chat: our prompt as a bubble, the answer behind a "tap to see the real answer" button, the tip under it. Replies must be real model output, pasted in.
+- **prompt library (added 2026-12, talks L01-S10):** a ```prompt whose YAML has `items:` (plus `avatar:` PNG) renders picture tiles; tapping one opens it across the row as a chat. Each item: `title`, `sub`, `icon` (small PNG beside the lesson), `open: true`, `tip` (a deeper follow-up), and either `th`/`en`/`reply` or `ways:` (two or more `{for, th, en, reply}` shown side by side: the same job asked for different purposes). On the projector the opened job replaces the tiles and its chat scrolls.
 - **prompt title_th:** `{title="✅ With CoT" title_th="✅ มี CoT"}` gives the title in both languages;
   `title` alone shows in both. Two prompts in `::: columns {split=even}` (a bad and a good one) line up at the top.
 - **Plot cells (added 2026-10, lesson 11):** `{plot="images/l11-x.png"}` on a python cell makes

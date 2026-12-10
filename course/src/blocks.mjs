@@ -84,7 +84,64 @@ const ROLE = {
   output: ['ผลลัพธ์ที่คาดไว้', 'Expected output'],
 };
 
+// items: [...] in a ```prompt makes a prompt library: picture tiles; a tap opens that job as a chat (our prompt as a
+// bubble with Copy, the real answer beside a small avatar, then a deeper follow-up). Icons are small PNGs beside the lesson.
+let plibSeq = 0;
+function chatReplyHtml(text) {
+  const out = [];
+  let rows = [];
+  const flush = () => {
+    if (!rows.length) return;
+    out.push(`<div class="chat-table"><table>${rows.map((r, i) => `<tr>${r.map((c) => (i ? `<td>${inline(c)}</td>` : `<th>${inline(c)}</th>`)).join('')}</tr>`).join('')}</table></div>`);
+    rows = [];
+  };
+  for (const line of String(text).trim().split('\n')) {
+    if (/^\s*\|.*\|\s*$/.test(line)) rows.push(line.trim().slice(1, -1).split('|').map((c) => c.trim()));
+    else {
+      flush();
+      if (line.trim()) out.push(`<p>${inline(line.trim())}</p>`);
+    }
+  }
+  flush();
+  return out.join('');
+}
+function renderPromptLibrary(y, n, ctx) {
+  const dir = ctx.file ? path.dirname(ctx.file) : process.cwd();
+  const img = (rel, cls) => {
+    if (!rel) return '';
+    const file = path.resolve(dir, rel);
+    if (!fs.existsSync(file)) throw new LectureError(`prompt library: picture not found: ${rel}`, ctx.file, n.line);
+    return `<img class="${cls}" alt="" src="data:image/png;base64,${fs.readFileSync(file).toString('base64')}">`;
+  };
+  const group = `plib-${++plibSeq}`;
+  const avatar = img(y.avatar, 'plib-avatar');
+  const items = y.items.map((it, i) => {
+    const copy = (lang) => `<button type="button" class="btn btn-light" data-copy="${ctx.addFile({ text: String(it[lang]).trim() })}" data-only="${lang}"${lang === 'en' ? ' lang="en"' : ''}>${icon('copy')}${lang === 'th' ? 'คัดลอก' : 'Copy'}</button>`;
+    const ways = Array.isArray(it.ways) ? it.ways : [it];
+    const cols = ways.map((w, k) => {
+      const cp = (lang) => `<button type="button" class="btn btn-light" data-copy="${ctx.addFile({ text: String(w[lang]).trim() })}" data-only="${lang}"${lang === 'en' ? ' lang="en"' : ''}>${icon('copy')}${lang === 'th' ? 'คัดลอก' : 'Copy'}</button>`;
+      return `<div class="plib-way">${w.for ? `<p class="plib-for"><span class="plib-for-n">${T(['แบบที่', 'Way'])} ${k + 1}</span>${inline(w.for)}</p>` : ''}
+<div class="plib-row plib-me"><div class="plib-bubble"><span data-only="th" lang="th">${esc(String(w.th).trim())}</span><span data-only="en" lang="en">${esc(String(w.en).trim())}</span></div><span class="code-actions">${cp('th')}${cp('en')}</span></div>
+${w.reply ? `<div class="plib-row plib-ai">${avatar}<div class="chat-ai" lang="th">${chatReplyHtml(w.reply)}</div></div>` : ''}</div>`;
+    });
+    return `<details class="plib-item plib-${i % 2 ? 'b' : 'a'}" name="${group}"${it.open ? ' open' : ''}>
+<summary><span class="plib-art">${img(it.icon, 'plib-icon')}<span class="plib-num">${i + 1}</span></span><span class="plib-title">${inline(it.title)}</span>${it.sub ? `<span class="plib-sub">${inline(it.sub)}</span>` : ''}</summary>
+<div class="plib-chat">
+<div class="plib-ways plib-ways-${cols.length}">${cols.join('\n')}</div>
+${it.tip ? `<div class="plib-row plib-me plib-next"><span class="plib-next-label">${T(['ลึกขึ้นอีก พิมพ์ต่อว่า', 'Go deeper: type next'])}</span><div class="plib-bubble plib-ghost" lang="th">${esc(String(it.tip).trim())}</div></div>` : ''}
+</div>
+</details>`;
+  });
+  return `<div class="plib">${items.join('\n')}</div>`;
+}
+
 export function renderPrompt(n, ctx) {
+  try {
+    const lib = loadYaml(n.text);
+    if (lib && typeof lib === 'object' && Array.isArray(lib.items)) return renderPromptLibrary(lib, n, ctx);
+  } catch {
+    /* not YAML */
+  }
   // th: | ... / en: | ...  → one prompt per language, each with its own Copy button
   let bilingual = null;
   try {
@@ -99,6 +156,41 @@ export function renderPrompt(n, ctx) {
       : n.attrs.attach
         ? `<span class="prompt-title">${T(['prompt ที่เขียนโค้ดนี้', 'the prompt that writes this code'])}</span>`
         : '';
+    // reply: (the real answer, shown on a tap) and tip: (a deeper follow-up) make a chat-look card: prompt-library entries
+    const chatReply = typeof bilingual.reply === 'string' ? bilingual.reply.trim() : '';
+    const chatTip = typeof bilingual.tip === 'string' ? bilingual.tip.trim() : '';
+    const replyHtml = () => {
+      const out = [];
+      let rows = [];
+      const flush = () => {
+        if (!rows.length) return;
+        out.push(`<div class="chat-table"><table>${rows.map((r, i) => `<tr>${r.map((c) => (i ? `<td>${inline(c)}</td>` : `<th>${inline(c)}</th>`)).join('')}</tr>`).join('')}</table></div>`);
+        rows = [];
+      };
+      for (const line of chatReply.split('\n')) {
+        if (/^\s*\|.*\|\s*$/.test(line)) rows.push(line.trim().slice(1, -1).split('|').map((c) => c.trim()));
+        else {
+          flush();
+          if (line.trim()) out.push(`<p>${inline(line.trim())}</p>`);
+        }
+      }
+      flush();
+      return out.join('');
+    };
+    const chatExtra = chatReply || chatTip
+      ? `${chatReply ? `<details class="chat-reply"><summary>${T(['แตะดูคำตอบจริงของ ChatGPT', 'Tap to see ChatGPT\'s real answer'])}</summary><div class="chat-ai" lang="th">${replyHtml()}</div></details>` : ''}${chatTip ? `<p class="chat-tip"><strong>${T(['ลึกขึ้นอีก พิมพ์ต่อว่า', 'Go deeper, then type'])}</strong> <span lang="th">“${esc(chatTip)}”</span></p>` : ''}`
+      : '';
+    if (ctx.promptSwitch) {
+      // its own ไทย | EN buttons: switches this prompt only; the header switch still sets every prompt (page.js)
+      const pl = ctx.promptLang;
+      const copyPl = (lang) => `<button type="button" class="btn btn-light" data-copy="${ctx.addFile({ text: bilingual[lang].trim() })}" data-pl="${lang}">${icon('copy')}${T(['คัดลอก', 'Copy'])}</button>`;
+      const langBtn = (lang, label) => `<button type="button" data-prompt-lang-set="${lang}" aria-pressed="${lang === pl}"${lang === 'en' ? ' lang="en"' : ''}>${label}</button>`;
+      return `<figure class="prompt-card prompt-switchable" data-prompt-lang="${pl}">
+<figcaption class="prompt-head"><span class="prompt-tag">${icon('chat', 14)}<span lang="en">Prompt</span></span>${title}<span class="prompt-tools"><span class="prompt-lang" role="group" aria-label="ภาษาของคำสั่ง / Prompt language">${langBtn('th', 'ไทย')}${langBtn('en', 'EN')}</span><span class="code-actions">${copyPl('th')}${copyPl('en')}</span></span></figcaption>
+<div class="prompt-part prompt-user" data-pl="th" lang="th"><pre class="prompt-text">${esc(bilingual.th.trim())}</pre></div>
+<div class="prompt-part prompt-user" data-pl="en" lang="en"><pre class="prompt-text">${esc(bilingual.en.trim())}</pre></div>
+${chatExtra}</figure>`.replace('prompt-card prompt-switchable', chatExtra ? 'prompt-card prompt-switchable prompt-chat' : 'prompt-card prompt-switchable');
+    }
     const copy = (lang) => {
       const id = ctx.addFile({ text: bilingual[lang].trim() });
       return `<button type="button" class="btn btn-light" data-copy="${id}" data-only="${lang}"${lang === 'en' ? ' lang="en"' : ''}>${icon('copy')}${lang === 'th' ? 'คัดลอก' : 'Copy'}</button>`;
@@ -107,7 +199,7 @@ export function renderPrompt(n, ctx) {
 <figcaption class="prompt-head"><span class="prompt-tag">${icon('chat', 14)}<span lang="en">Prompt</span></span>${title}<span class="code-actions">${copy('th')}${copy('en')}</span></figcaption>
 <div class="prompt-part prompt-user" data-only="th" lang="th"><pre class="prompt-text">${esc(bilingual.th.trim())}</pre></div>
 <div class="prompt-part prompt-user" data-only="en" lang="en"><pre class="prompt-text">${esc(bilingual.en.trim())}</pre></div>
-</figure>`;
+${chatExtra}</figure>`.replace('<figure class="prompt-card">', chatExtra ? '<figure class="prompt-card prompt-chat">' : '<figure class="prompt-card">');
   }
   let parts = null;
   try {
@@ -163,7 +255,19 @@ export function renderFigure(n, ctx) {
   const file = src ? path.join(ctx.sourceDir, src) : null;
 
   let media;
-  if (!file || !fs.existsSync(file)) {
+  // {youtube="ID"}: a YouTube clip in the figure (talks, 2026-12). {short=true} = upright 9:16; {link=true} = the owner
+  // turned embedding off, so show its thumbnail as a card that opens YouTube; {start=90} starts at 1:30.
+  const yt = n.attrs.youtube;
+  if (yt && /^[\w-]{6,20}$/.test(yt)) {
+    const short = n.attrs.short === true || n.attrs.short === 'true';
+    const title = esc(alt ?? captionTh);
+    if (n.attrs.link === true || n.attrs.link === 'true') {
+      media = `<a class="yt-card${short ? ' yt-short' : ''}" href="https://www.youtube.com/${short ? 'shorts/' : 'watch?v='}${yt}" target="_blank" rel="noopener"><img src="https://i.ytimg.com/vi/${yt}/hqdefault.jpg" alt="${title}" loading="lazy"><span class="yt-play" aria-hidden="true"></span><span class="yt-open">${T(['เปิดดูใน YouTube', 'Watch on YouTube'])}</span></a>`;
+    } else {
+      const start = Number(n.attrs.start) > 0 ? `&start=${Number(n.attrs.start)}` : '';
+      media = `<div class="yt-frame${short ? ' yt-short' : ''}"><iframe src="https://www.youtube-nocookie.com/embed/${yt}?rel=0${start}" title="${title}" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`;
+    }
+  } else if (!file || !fs.existsSync(file)) {
     media = `<div class="fig-placeholder">${icon('image', 22)}<span>${T(['ยังไม่มีรูป', 'Image not added yet'])}</span><code>${esc(src ?? 'images/….png')}</code></div>`;
   } else if (file.endsWith('.svg')) {
     media = fs

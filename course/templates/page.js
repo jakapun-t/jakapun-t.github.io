@@ -16,7 +16,22 @@
     if (save) {
       try { localStorage.setItem(KEY, lang); } catch (e) { /* private mode: choice lasts this visit only */ }
     }
+    // the header switch also sets every prompt that has its own ไทย | EN buttons
+    var cards = document.querySelectorAll('.prompt-switchable');
+    for (var j = 0; j < cards.length; j++) setPromptLang(cards[j], lang);
   }
+  function setPromptLang(card, lang) {
+    card.setAttribute('data-prompt-lang', lang);
+    var bs = card.querySelectorAll('[data-prompt-lang-set]');
+    for (var k = 0; k < bs.length; k++) bs[k].setAttribute('aria-pressed', String(bs[k].getAttribute('data-prompt-lang-set') === lang));
+  }
+  // a prompt's own ไทย | EN buttons switch that prompt only
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-prompt-lang-set]');
+    if (!b) return;
+    var card = b.closest('.prompt-switchable');
+    if (card) setPromptLang(card, b.getAttribute('data-prompt-lang-set'));
+  });
   setLang(root.getAttribute('data-lang') === 'en' ? 'en' : 'th', false);
 
   // ---------- hide / show the lesson menu ----------

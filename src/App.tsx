@@ -8,6 +8,11 @@ const research = [
   ['Sentiment & social behaviour', 'Measuring opinion, stance, trends, and behaviour in online discussion.'],
   ['Applied language technology', 'Conversational AI, information extraction, summarisation, multilingual and healthcare NLP.'],
 ];
+// Special talks: put each talk's slide page in public/talks/ and add a row here.
+// [title, event · date, link]  e.g. ['LLMs for Thai', 'Chula AI Day · Jan 2027', 'talks/llms-for-thai.html']
+const talkSlides: [string, string, string][] = [
+  ['อักษรฯ รุ่นไหนก็ใช้ AI ได้', 'Faculty of Arts · 12 Dec 2026', 'talks/arts-ai-2026.html'],
+];
 const publications = [
   ['2024', "Investigating the Influence of Psychologists' Recommendations on Thai Juvenile Court Judgements", 'Praingcharoenkit, C., Sangkhao, S., Kawto, W., Rutherford, A. T., & Tachaiya, J.', '21st International Joint Conference on Computer Science and Software Engineering (JCSSE) · Bangkok, Thailand', 'https://doi.org/10.1109/jcsse61278.2024.10613718'],
   ['2022', 'IKEA: Unsupervised domain-specific keyword-expansion', 'Tachaiya, J., Gharibshah, J., Imani, A., Papalexakis, E. E., & Faloutsos, M.', 'IEEE/ACM International Conference on Advances in Social Networks Analysis and Mining (ASONAM) · Istanbul, Turkey', 'https://doi.org/10.1109/asonam55973.2022.10088556'],
@@ -102,24 +107,29 @@ export default function App() {
   if(selectedCourse) return <CoursePage course={selectedCourse}/>;
   return <div className="shell">
     <header><div className="header-inner"><a className="wordmark" href="#top">Jakapun Tachaiya</a><button className="menu" aria-label="Toggle navigation" aria-expanded={open} onClick={()=>setOpen(!open)}>{open?<X/>:<Menu/>}</button><nav className={open?'open':''}>
-      <a href="#research" onClick={()=>setOpen(false)}>Research</a>
-      <a href="#publications" onClick={()=>setOpen(false)}>Papers</a>
-      <details className="nav-dropdown"><summary>Things I Teach <span aria-hidden="true">▾</span></summary><div className="dropdown-menu course-menu">
+      <details className="nav-dropdown"><summary>Research <span aria-hidden="true">▾</span></summary><div className="dropdown-menu lesson-menu">
+        <a href="#research" onClick={()=>setOpen(false)}><strong>Research areas</strong><small>LLMs · RAG · social behaviour</small></a>
+        <a href="#publications" onClick={()=>setOpen(false)}><strong>Papers</strong><small>selected publications</small></a>
+        <p className="dropdown-label">Recent work</p>
+        <a href="https://perfume-soundsymbol.vercel.app/" target="_blank" rel="noreferrer"><strong>Fragrance sound symbolism</strong><small>perfume names · sound symbolism</small></a>
+      </div></details>
+      <details className="nav-dropdown"><summary>Teaching <span aria-hidden="true">▾</span></summary><div className="dropdown-menu course-menu">
         <a href="?course=basic-programming-nlp"><strong>Basic Programming for NLP</strong><small>Python · text processing foundations</small></a>
         <a href="?course=natural-language-processing"><strong>Natural Language Processing</strong><small>representation · models · applications</small></a>
         <a href="?course=large-language-models"><strong>Large Language Models</strong><small>training · alignment · RAG &amp; agents</small></a>
         <a href="?course=statistics-digital-humanities"><strong>Statistics for Digital Humanities</strong><small>evidence · inference · modeling</small></a>
+        <a href="?materials" className="nav-materials dropdown-divided"><Lock aria-hidden="true"/><strong>Class Materials</strong></a>
         <a className="dropdown-all" href="#teaching" onClick={()=>setOpen(false)}>All teaching →</a>
       </div></details>
-      <a href="?materials" className="nav-materials"><Lock aria-hidden="true"/>Class Materials</a>
-      <details className="nav-dropdown"><summary>Interactive Lessons <span aria-hidden="true">▾</span></summary><div className="dropdown-menu lesson-menu">
+      <details className="nav-dropdown"><summary>Lessons <span aria-hidden="true">▾</span></summary><div className="dropdown-menu lesson-menu">
         <a href="dashboard/Lab-Tokenizer.dc.html"><strong>Tokenization playground</strong><small>dashboard · type your own text</small></a>
         <a href="dashboard/Lab-Rumour.html"><strong>How far does a rumour spread?</strong><small>Monte Carlo · simulate, repeat, count</small></a>
         <a href="dashboard/Lab%20-%20SynthID.html"><strong>SynthID</strong><small>word choice · hypothesis testing</small></a>
         <a href="dashboard/Lab%20-%20Neural%20Network%20Explainer.html"><strong>Neural network explainer</strong><small>forward pass · backpropagation</small></a>
       </div></details>
-      <details className="nav-dropdown"><summary>Recent Work <span aria-hidden="true">▾</span></summary><div className="dropdown-menu lesson-menu">
-        <a href="https://perfume-soundsymbol.vercel.app/" target="_blank" rel="noreferrer"><strong>Fragrance sound symbolism</strong><small>perfume names · sound symbolism</small></a>
+      <details className="nav-dropdown"><summary>Talks <span aria-hidden="true">▾</span></summary><div className="dropdown-menu lesson-menu">
+        {talkSlides.length ? talkSlides.map(([t,m,h])=><a key={h} href={h}><strong>{t}</strong><small>{m}</small></a>) : <p className="dropdown-empty">Slides from special talks will appear here.</p>}
+        <a className="dropdown-all" href="#teaching" onClick={()=>setOpen(false)}>All talks &amp; workshops →</a>
       </div></details>
       <a href="#cv" onClick={()=>setOpen(false)}>CV</a><a href="mailto:jakapun.t@chula.ac.th">Contact</a>
     </nav></div></header>

@@ -9,7 +9,8 @@
     "publish": "node src/publish.mjs",
     "check": "node scripts/guard.mjs --all",
     "postinstall": "node scripts/install-hooks.mjs",
-    "outputs": "node scripts/outputs.mjs"
+    "outputs": "node scripts/outputs.mjs",
+    "publish-talk": "node src/publish-talk.mjs"
   },
   "engines": {
     "node": ">=20"

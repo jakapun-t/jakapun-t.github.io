@@ -614,6 +614,52 @@ thead .ixp-c-idx { padding: calc(6 * var(--ix)) calc(12 * var(--ix)); font-famil
 .prompt-role { margin: 0 0 4px; font-size: var(--text-small); font-weight: 600; color: var(--muted); }
 .prompt-text { margin: 0; font: var(--text-small)/1.75 var(--font-text); white-space: pre-wrap; color: var(--ink); }
 .prompt-output .prompt-text { color: var(--ink-2); }
+/* prompt library (```prompt with items:): picture tiles; the open one becomes a chat across the full row */
+.plib { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: 6px; }
+.plib-item { border: 1px solid var(--card-border); border-radius: 18px; background: var(--card); overflow: hidden; box-shadow: 0 2px 4px rgba(42,39,34,.08); }
+.plib-item[open] { grid-column: 1 / -1; border-color: var(--accent); }
+.plib-item > summary { list-style: none; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 10px 12px; text-align: center; min-height: 44px; }
+.plib-item > summary::-webkit-details-marker { display: none; }
+.plib-art { position: relative; display: flex; justify-content: center; align-self: stretch; padding: 10px 0; border-radius: 12px; background: var(--tag-concept-bg); margin-bottom: 6px; }
+.plib-b .plib-art { background: var(--tag-example-bg); }
+.plib-icon { width: 64px; height: 64px; object-fit: contain; }
+.plib-num { position: absolute; left: -4px; top: -4px; width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 700; font-size: 16px; display: flex; align-items: center; justify-content: center; }
+.plib-title { font-weight: 600; font-size: 19px; line-height: 1.4; }
+.plib-sub { font-size: var(--text-small); color: var(--ink-2); line-height: 1.5; }
+.plib-item:not([open]) > summary:hover { background: #fbfaf7; }
+.plib-item[open] > summary { flex-direction: row; gap: 14px; text-align: left; padding: 10px 16px; border-bottom: 1px solid var(--rule); }
+.plib-item[open] .plib-art { align-self: center; padding: 6px 12px; margin: 0; }
+.plib-item[open] .plib-icon { width: 44px; height: 44px; }
+.plib-item[open] > summary::after { content: "×"; margin-left: auto; font-size: 26px; color: var(--muted); line-height: 1; }
+.plib-chat { display: flex; flex-direction: column; gap: 12px; padding: 16px 18px 18px; background: #fbfaf7; }
+.plib-row { display: flex; gap: 10px; align-items: flex-end; }
+.plib-me { flex-direction: column; align-items: flex-end; gap: 6px; }
+.plib-bubble { max-width: 82%; background: var(--tag-concept-bg); padding: 10px 16px; border-radius: 20px 20px 6px 20px; font-size: 18px; line-height: 1.7; white-space: pre-wrap; }
+.plib-ai { align-items: flex-start; }
+.plib-avatar { width: 46px; height: 46px; object-fit: contain; flex: none; }
+.plib-ai .chat-ai { margin-top: 0; background: var(--card); max-width: 82%; }
+.plib-ai .chat-ai::before { content: "ChatGPT · คำตอบจริง"; }
+.plib-next { gap: 4px; }
+.plib-next-label { font-size: var(--text-small); font-weight: 600; color: var(--accent); }
+.plib-ghost { background: var(--card); border: 1.5px dashed var(--accent); }
+@media (max-width: 900px) { .plib { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .plib-bubble, .plib-ai .chat-ai { max-width: 100%; } .plib-avatar { width: 34px; height: 34px; } .plib-chat { padding: 12px; } }
+/* chat look (prompt with reply: / tip:): our message as a bubble on the right, the real answer opens on a tap */
+.prompt-chat .prompt-user { display: flex; justify-content: flex-end; padding: 14px 18px 6px; border-top: 0; }
+.prompt-chat .prompt-user .prompt-text { max-width: 86%; background: var(--tag-concept-bg); color: var(--ink); padding: 10px 16px; border-radius: 20px 20px 6px 20px; font-size: 18px; }
+.chat-reply { margin: 4px 18px 12px; }
+.chat-reply > summary { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px; border: 1px solid var(--card-border); border-radius: 999px; background: var(--card); color: var(--accent); font-weight: 600; font-size: var(--text-small); cursor: pointer; list-style: none; }
+.chat-reply > summary::-webkit-details-marker { display: none; }
+.chat-reply > summary::before { content: "▸"; }
+.chat-reply[open] > summary::before { content: "▾"; }
+.chat-ai { margin-top: 10px; max-width: 92%; padding: 12px 16px; border: 1px solid var(--card-border); border-radius: 6px 20px 20px 20px; background: #fbfaf7; }
+.chat-ai::before { content: "ChatGPT"; display: block; font-weight: 600; font-size: var(--text-small); color: var(--muted); margin-bottom: 4px; }
+.chat-ai p { margin: 0 0 6px; line-height: 1.7; }
+.chat-ai p:last-child { margin-bottom: 0; }
+.chat-table { overflow-x: auto; }
+.chat-table table { border-collapse: collapse; margin: 4px 0; }
+.chat-table th, .chat-table td { border: 1px solid var(--rule); padding: 6px 14px; text-align: left; }
+@media (max-width: 760px) { .chat-ai { max-width: 100%; padding: 10px 12px; } .chat-table th, .chat-table td { padding: 6px 8px; font-size: 16px; } .prompt-chat .prompt-user .prompt-text { max-width: 94%; } }
+.chat-tip { margin: 0; padding: 10px 18px 14px; border-top: 1px dashed var(--rule); font-size: var(--text-small); color: var(--ink-2); line-height: 1.7; }
 
 .steps-list { margin: 0; padding-left: 1.4em; display: flex; flex-direction: column; gap: 6px; }
 .steps-list li::marker { color: var(--accent); font-weight: 600; }
@@ -1043,3 +1089,54 @@ thead .ixp-c-idx { padding: calc(6 * var(--ix)) calc(12 * var(--ix)); font-famil
 .sc-prompt-t { font: 17px var(--font-code); fill: var(--card); }
 .sc-clip { fill: var(--card); }
 .sc-clip-t { font: 600 14px var(--font-latin); fill: var(--ink); }
+
+/* ---------- a prompt with its own ไทย | EN buttons (course.yml prompt_switch: true; talks) ---------- */
+.prompt-switchable[data-prompt-lang='th'] [data-pl='en'],
+.prompt-switchable[data-prompt-lang='en'] [data-pl='th'] { display: none !important; }
+.prompt-tools { margin-left: auto; display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; }
+.prompt-tools .code-actions { margin-left: 0; flex-wrap: nowrap; }
+.prompt-lang { display: inline-flex; padding: 3px; border-radius: var(--radius-pill); background: var(--card); border: 1px solid var(--rule); }
+.prompt-lang button {
+  min-height: 38px; min-width: 52px; padding: 0 12px; border: 0; border-radius: var(--radius-pill);
+  background: transparent; color: var(--ink-2); font: 500 15px/1 var(--font-text); cursor: pointer;
+}
+.prompt-lang button[lang='en'] { font-family: var(--font-head); }
+.prompt-lang button[aria-pressed='true'] { background: var(--ink); color: var(--card); }
+.prompt-lang button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media print { .prompt-lang { display: none; } }
+
+/* ---------- YouTube clips in a figure ({youtube="ID"}) ---------- */
+.yt-frame { position: relative; width: 100%; max-width: 860px; margin: 0 auto; aspect-ratio: 16 / 9; border-radius: 14px; overflow: hidden; background: #000; }
+.yt-frame.yt-short { max-width: 300px; aspect-ratio: 9 / 16; }
+.yt-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.yt-card { position: relative; display: block; width: 100%; max-width: 480px; margin: 0 auto; aspect-ratio: 16 / 9; border-radius: 14px; overflow: hidden; background: #000; }
+.yt-card.yt-short { max-width: 300px; }
+.yt-card img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.yt-play { position: absolute; left: 50%; top: 50%; width: 68px; height: 48px; margin: -24px 0 0 -34px; border-radius: 12px; background: #c4302b; }
+.yt-play::after { content: ''; position: absolute; left: 27px; top: 14px; border-style: solid; border-width: 10px 0 10px 18px; border-color: transparent transparent transparent #fff; }
+.yt-open { position: absolute; left: 0; right: 0; bottom: 0; padding: 8px 14px; background: rgba(0, 0, 0, .72); color: #fff; font: 600 16px/1.5 var(--font-head); text-align: center; }
+.yt-card:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+@media print { .yt-frame, .yt-card { display: none; } }
+
+/* ---------- banner picture (front matter banner_art) ---------- */
+.banner-has-art { position: relative; }
+.banner-art { position: absolute; right: 24px; bottom: 0; width: min(40%, 520px); pointer-events: none; }
+.banner-art svg.diagram.diagram-wide { display: block; width: 100%; height: auto; min-width: 0; max-width: none; }
+.banner-has-art > :not(.banner-art) { max-width: 56%; position: relative; }
+.banner-has-art h1 { max-width: 14ch; }
+@media (max-width: 900px) {
+  .banner-art { position: static; width: min(100%, 360px); margin: 0 auto -56px; order: 9; }
+  .banner-has-art > :not(.banner-art) { max-width: none; }
+  .banner-has-art h1 { max-width: 20ch; }
+}
+@media print { .banner-art { display: none; } }
+
+/* prompt library: two ways of asking, side by side */
+.plib-ways { display: grid; gap: 16px; }
+.plib-ways-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.plib-way { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 14px; background: var(--card); border: 1px solid var(--rule); }
+.plib-for { margin: 0; font-weight: 600; font-size: 18px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.plib-for-n { font-size: var(--text-small); color: #fff; background: var(--accent); border-radius: 999px; padding: 2px 10px; }
+.plib-way .plib-bubble, .plib-way .chat-ai { max-width: 100%; }
+.plib-way .chat-ai { background: #fbfaf7; }
+@media (max-width: 900px) { .plib-ways-2 { grid-template-columns: 1fr; } }

@@ -184,7 +184,7 @@ function renderSection(s, index, ctx, part = null) {
   const rest = s.blocks.filter((b) => b !== summary);
   const exercise = rest.length === 1 && rest[0].type === 'container' && rest[0].name === 'exercise' ? rest[0] : null;
 
-  const heading = `${part ? `<p class="part-tag">${partLabel(part)}</p>` : ''}<h2 id="${s.id}-title" lang="en"${srcAttr(ctx, s.line)}>${inline(s.title)}</h2>${
+  const heading = `${part ? `<p class="part-tag">${partLabel(part)}</p>` : ''}<h2 id="${s.id}-title" lang="${/[\u0E00-\u0E7F]/.test(s.title) ? 'th' : 'en'}"${srcAttr(ctx, s.line)}>${inline(s.title)}</h2>${
     s.attrs.th ? `<p class="h-sub" data-only="th"${srcAttr(ctx, s.line)}>${inline(s.attrs.th)}</p>` : ''
   }`;
 

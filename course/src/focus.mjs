@@ -32,7 +32,7 @@ function sectionFrames(s, ctx) {
   const out = [];
   const summary = s.blocks.find((b) => b.type === 'container' && b.name === 'summary');
   const take = summary ? `<p class="fx-take">${renderSummary(summary)}</p>` : '';
-  const head = (size = '') => `<header class="fx-head${size}"><h2 lang="en">${inline(s.title)}</h2>${s.attrs.th ? `<p class="fx-sub" data-only="th">${inline(s.attrs.th)}</p>` : ''}${take}</header>`;
+  const head = (size = '') => `<header class="fx-head${size}"><h2 lang="${/[\u0E00-\u0E7F]/.test(s.title) ? 'th' : 'en'}">${inline(s.title)}</h2>${s.attrs.th ? `<p class="fx-sub" data-only="th">${inline(s.attrs.th)}</p>` : ''}${take}</header>`;
   const frame = (kind, body, { steps = 1, extra = '' } = {}) =>
     `<section class="fx-frame fx-k-${kind}" data-section="${s.id}" data-title="${esc(plain(inline(s.title)))}" data-steps="${steps}"${extra} hidden>${body}</section>`;
 
@@ -189,8 +189,10 @@ function codeLines(n, ctx) {
 // "Exercise · 3 min · On your own" label stays off the projector (teacher's request, 2026-10-18).
 
 function focusFrame(n, exercise, answer, head, frame, ctx) {
-  const onlyText = n.children.length === 1 && n.children[0].type === 'md' && !n.children[0].text.includes('\n\n');
-  const content = onlyText ? `<p class="fx-display">${inline(n.children[0].text.trim())}</p>` : `<div class="fx-blocks">${renderBlocks(n.children, ctx)}</div>`;
+  // a focus block that is only a list shows as points, not one display sentence (talks, 2026-12)
+  const isList = n.children.length === 1 && n.children[0].type === 'md' && /^\s*(?:[-*]|\d+[.)])\s/.test(n.children[0].text);
+  const onlyText = !isList && n.children.length === 1 && n.children[0].type === 'md' && !n.children[0].text.includes('\n\n');
+  const content = onlyText ? `<p class="fx-display">${inline(n.children[0].text.trim())}</p>` : `<div class="fx-blocks${isList ? ' fx-list-only' : ''}">${renderBlocks(n.children, ctx)}</div>`;
   // a frame that is only a figure, a table, cards or a transform: small heading, so the visual gets the height
   const visualOnly = n.children.every((c) => (c.type === 'fence' && ['figure', 'cards'].includes(c.lang)) || c.type === 'table' || (c.type === 'container' && c.name === 'transform'));
   if (!exercise) return frame('focus', `${head(visualOnly ? ' fx-head-sm' : '')}<div class="fx-body">${content}</div>`);
@@ -322,7 +324,7 @@ function codeFrame(n, stepOutputs, s, frame, ctx) {
   const width = longest > 62 ? ' fx-code-xlong' : longest > 44 ? ' fx-code-long' : '';
   return frame(
     'code',
-    `<header class="fx-head fx-head-sm"><h2 lang="en">${inline(s.title)}</h2></header><div class="fx-codegrid${width}"><pre class="fx-code"><code>${codeLines(n, ctx)}</code></pre><div class="fx-side">${side}</div></div>`,
+    `<header class="fx-head fx-head-sm"><h2 lang="${/[\u0E00-\u0E7F]/.test(s.title) ? 'th' : 'en'}">${inline(s.title)}</h2></header><div class="fx-codegrid${width}"><pre class="fx-code"><code>${codeLines(n, ctx)}</code></pre><div class="fx-side">${side}</div></div>`,
     { steps: lines.length, extra: ` data-lines="${lines.join(',')}"` },
   );
 }
