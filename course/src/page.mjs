@@ -103,8 +103,8 @@ ${isTalk
 <a class="crumb crumb-course" href="index.html" lang="en"${isHome ? ' aria-current="page"' : ''}>${esc(course.title)}</a>`}
 </nav>
 <div class="top-actions">
-<div class="lang-switch" role="group" aria-label="ภาษา / Language">
-${langButtons.join('')}
+<div class="lang-switch" role="group" aria-label="${isTalk ? 'ภาษาของ Prompt / Prompt language' : 'ภาษา / Language'}">
+${isTalk ? '<span class="lang-switch-label" lang="en">Prompt</span>' : ''}${langButtons.join('')}
 </div>
 ${focusDeck ? `<button type="button" class="btn btn-dark btn-focus" data-fx="open" aria-keyshortcuts="F" title="Focus (F)">${icon('focus', 15)}<span lang="en">Focus</span></button>` : ''}
 </div>
