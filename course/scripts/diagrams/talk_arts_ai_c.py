@@ -263,42 +263,39 @@ s.save(PY + PH + 12)
 
 
 # ================================================================ t01-share
-s = Fig(OUT, "t01-share", "ส่งต่อได้ 3 แบบ 1 ข้อความ คัดลอกไปวางใน LINE คนรับเห็นเฉพาะที่เราส่ง บัญชีฟรี "
-        "2 ลิงก์แชต ส่งลิงก์ของบทสนทนา คนรับเห็นทั้งแชต บัญชีฟรี "
-        "3 หน้าเว็บ ส่งลิงก์ของเว็บที่เพิ่งทำ คนรับเปิดดูได้เลย บัญชีที่จ่ายเงิน "
+s = Fig(OUT, "t01-share", "ส่งต่อได้ 4 แบบ 1 ข้อความ คัดลอกไปวางใน LINE บัญชีฟรี 2 ลิงก์แชต คนรับเห็นทั้งแชต บัญชีฟรี "
+        "3 ไฟล์ HTML ส่งเป็นไฟล์ เปิดในเบราว์เซอร์ บัญชีฟรี 4 เว็บไซต์ ส่งลิงก์ เปิดดูได้เลย บัญชีที่จ่ายเงิน "
         "ก่อนส่งทุกครั้ง ดูก่อนว่าคนรับจะเห็นอะไร")
 s.pic("ag-student-happy", 28, 2, 82, 98)
 s.bubble(130, 18, 320, 64, "l", 34, shadow=True)
-s.t(290, 18 + 32 + 11, "ส่งต่อได้ 3 แบบ", 32, "bold", "middle", INK)
-TW_, GAP, TY, TH = 360, 20, 110, 298
-SHARE = [("ข้อความ", ["คัดลอกไปวางใน LINE", "คนรับเห็นเฉพาะที่เราส่ง"], "blue"),
-         ("ลิงก์แชต", ["ส่งลิงก์ของบทสนทนา", "คนรับเห็นทั้งแชต"], "amber"),
-         ("หน้าเว็บ", ["ส่งลิงก์ของเว็บที่เพิ่งทำ", "คนรับเปิดดูได้เลย"], "blue")]
-for k, (title, desc, tone) in enumerate(SHARE):
+s.t(290, 18 + 32 + 11, "ส่งต่อได้ 4 แบบ", 32, "bold", "middle", INK)
+TW_, GAP, TY, TH = 268, 16, 110, 298
+SHARE = [("ข้อความ", ["คัดลอกไปวางใน LINE", "เห็นเฉพาะที่เราส่ง"], "blue", True),
+         ("ลิงก์แชต", ["ส่งลิงก์ของบทสนทนา", "คนรับเห็นทั้งแชต"], "amber", True),
+         ("ไฟล์ HTML", ["ส่งเป็นไฟล์หนึ่งไฟล์", "เปิดในเบราว์เซอร์"], "blue", True),
+         ("เว็บไซต์", ["ส่งลิงก์ของเว็บ", "เปิดดูได้เลย"], "amber", False)]
+for k, (title, desc, tone, free) in enumerate(SHARE):
     x = 30 + k * (TW_ + GAP)
     cx = x + TW_ / 2
     s.card(x, TY, TW_, TH, 22, shadow=True)
     s.rect(x + 12, TY + 12, TW_ - 24, 106, TONE[tone]["bg"], 14)
     cy = TY + 65
-    if k == 0:  # a message, copied into a LINE chat
-        s.ic("chat", cx - 82, cy, 90)
-        s.arrow(cx - 26, cy, cx + 14, cy)
-        s.rect(cx + 24, cy - 36, 124, 72, TONE["good"]["bg"], 16, TONE["good"]["dot"], 1.6)
-        s.t(cx + 86, cy - 6, "LINE", 22, "bold", "middle", TONE["good"]["fg"], extra="font-weight:700")
-        for j, ln in enumerate((84, 60)):
-            s.line(cx + 44, cy + 10 + j * 12, cx + 44 + ln, cy + 10 + j * 12, TONE["good"]["dot"], 3)
-    elif k == 1:  # a chain link over an address bar
-        s.rect(cx - 150, cy - 26, 300, 52, CARD, 26, BORDER, 1.6)
+    if k == 0:  # a message
+        s.ic("chat", cx, cy, 92)
+    elif k == 1:  # a chain link
         for dx in (-17, 17):
-            s.raw(f'<rect x="{cx - 124 + dx - 20:g}" y="{cy - 11:g}" width="40" height="22" rx="11" '
-                  f'style="fill:none;stroke:{ACCENT};stroke-width:5"/>')
-        s.t(cx - 70, cy + 8, "chatgpt.com/share/…", 21, "text", "start", INK2)
-    else:  # a web page on a laptop, and a written skill
+            s.raw(f'<rect x="{cx + dx - 26:g}" y="{cy - 14:g}" width="52" height="28" rx="14" '
+                  f'style="fill:none;stroke:{ACCENT};stroke-width:6"/>')
+    elif k == 2:  # a file
+        s.ic("document", cx - 30, cy, 88)
+        s.rect(cx + 6, cy - 4, 78, 34, ACCENT, 8)
+        s.t(cx + 45, cy + 20, "HTML", 20, "bold", "middle", CARD, extra="font-weight:700")
+    else:  # a web page on a laptop
         s.ic("laptop", cx, cy, 124)
     s.badge(x + 12, TY + 12, k + 1, 24)
     s.t(cx, TY + 158, title, 28, "bold", "middle", INK)
-    s.lines(cx, TY + 192, desc, 22, "text", "middle", INK2, 30, TW_ - 24)
-    if k < 2:
+    s.lines(cx, TY + 192, desc, 21, "text", "middle", INK2, 30, TW_ - 24)
+    if free:
         w = tw("บัญชีฟรี", 23, "bold") + 34 + 40
         s.rect(cx - w / 2, TY + TH - 60, w, 44, TONE["good"]["bg"], 22, TONE["good"]["dot"], 1.6)
         s.mark(cx - w / 2 + 24, TY + TH - 38, True, 13)
