@@ -64,6 +64,8 @@
     progress.innerHTML = html;
     progress.setAttribute('aria-hidden', 'true');
 
+    fitFrame(f);
+
     var lastStep = si === n - 1;
     var atEnd = lastStep && fi === frames.length - 1;
     nextBtn.hidden = atEnd;
@@ -75,6 +77,23 @@
       nextLabel.textContent = lines.length ? tr('บรรทัดถัดไป', 'Next line') : tr('ขั้นถัดไป', 'Next step');
     }
   }
+
+  // focus: full (talks): a frame that carries the page's text may be taller than the screen; shrink the box
+  // under its heading until it fits (zoom also changes how wide text lays out, so search for the largest that fits)
+  function fitFrame(f) {
+    var box = f.querySelector('.fx-fit');
+    if (!box) return;
+    box.style.zoom = '';
+    if (f.scrollHeight - f.clientHeight <= 1) return;
+    var lo = 0.35, hi = 1;
+    for (var k = 0; k < 8; k++) {
+      var mid = (lo + hi) / 2;
+      box.style.zoom = String(mid);
+      if (f.scrollHeight - f.clientHeight > 1) hi = mid; else lo = mid;
+    }
+    box.style.zoom = String(lo);
+  }
+  window.addEventListener('resize', function () { if (!deck.hidden) fitFrame(frames[fi]); });
 
   function go(delta) {
     var n = steps(frames[fi]);

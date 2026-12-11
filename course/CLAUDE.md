@@ -349,6 +349,11 @@ The same page, toggled with the **Focus** button or the **F** key. See `referenc
     label, and the columns being used are highlighted. Authors supply both CSVs; nothing is
     computed in the browser. If its frame is too tall, `{focus=false}` drops that frame and a
     `::: focus {page=false}` right after it holds the same transform without the caption (compact rows).
+- **`focus: full`** (course.yml or front matter; added 2026-12 for talks, teacher: "as close as possible to the material"):
+  frames keep the page's text. Every page figure/prompt/table outside a `::: focus` also gets a frame; the last plain
+  line before a frame is its lead, the points and boxes after it go under it (beside it, in two columns, when the frame
+  is a picture: picture left). Notes longer than ~520 characters get their own frame; "อ่านเพิ่มเติม" lists stay on the
+  page. focus.js shrinks a frame's `.fx-fit` box until it fits the screen. Other courses are unchanged.
 - Arrow keys and PageUp/PageDown move between frames (clickers send these). Esc and F exit back
   to the same section in page view. Respect `prefers-reduced-motion`.
 

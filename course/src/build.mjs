@@ -89,6 +89,8 @@ export async function buildCourse(slug, { dev = false, released = false } = {}) 
       // `prompt_switch: true` (course.yml or front matter): each bilingual prompt gets its own ไทย | EN buttons (talks, 2026-12)
       promptSwitch: (meta.prompt_switch ?? course.prompt_switch) === true,
       promptLang: course.lang === 'en' ? 'en' : 'th',
+      // `focus: full` (course.yml or front matter): the projector frames keep the page's text (talks, 2026-12; src/focus.mjs)
+      focusFull: (meta.focus ?? course.focus) === 'full',
       chartData: meta.chart_data ?? null, // default table for plot cells' cols= snippets
       chartDataName: meta.chart_data_name ?? null,
       installShown: false,

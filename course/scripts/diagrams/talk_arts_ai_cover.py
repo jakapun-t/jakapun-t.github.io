@@ -41,7 +41,8 @@ def save(name, w, h, title, body):
 
 
 TILES = [("1", "สั่งให้ชัด", "icon-chat", "#e6eef7"), ("2", "ให้ตัวอย่าง", "icon-notepad", "#faf0d9"),
-         ("3", "ให้ดูรูป", "icon-app-photos", "#e3efe6"), ("4", "ให้ช่วยคิด", "icon-target", "#f8e5dc")]
+         ("3", "ให้ดูรูป", "icon-app-photos", "#e3efe6"), ("4", "ให้ช่วยวางแผน", "icon-calendar", "#f8e5dc"),
+         ("5", "อ่านเอกสาร", "icon-document", "#e6eef7")]
 
 # ---------------------------------------------------------------- cover (first projector frame)
 W, H = 1180, 530
@@ -50,19 +51,21 @@ b = ['<defs><linearGradient id="t01cv" x1="0" y1="0" x2="1" y2="1"><stop offset=
      f'<rect x="0" y="0" width="{W}" height="{H}" rx="28" fill="url(#t01cv)"/>']
 # date pill
 b.append(f'<rect x="345" y="20" width="490" height="46" rx="23" fill="{INK}"/>')
-b.append(t(590, 51, "เสาร์ 12 ธันวาคม 2569 · 2 ชั่วโมง · ลงมือทำ 6 ครั้ง", 21, 600, "#f5f2e9"))
+b.append(t(590, 51, "เสาร์ 12 ธันวาคม 2569 · 2 ชั่วโมง · 5 เรื่อง", 21, 600, "#f5f2e9"))
 # robot + bubble
 b.append(bubble(34, 58, 270, 58, "สวัสดีชาวอักษรฯ!", 26, 150))
 b.append(img("ag-robot-mini", 24, 140, 290, 292))
-# four picture tiles, 2 x 2
-tw, th, gx, gy, x0, y0 = 240, 170, 14, 14, 343, 84
+# five picture tiles: three on top, two centred below (the same five as the route map and the summary)
+tw, th, gx, gy, x0, y0 = 156, 170, 13, 14, 343, 84
 for i, (n, word, icon, tint) in enumerate(TILES):
-    x, y = x0 + (i % 2) * (tw + gx), y0 + (i // 2) * (th + gy)
-    b.append(f'<rect x="{x}" y="{y}" width="{tw}" height="{th}" rx="22" fill="{CARD}" stroke="#e4ddd0" stroke-width="2"/>')
-    b.append(f'<rect x="{x + 10}" y="{y + 10}" width="{tw - 20}" height="104" rx="16" fill="{tint}"/>')
-    b.append(img(icon, x + tw / 2 - 46, y + 16, 92, 92, "xMidYMid"))
-    b.append(f'<circle cx="{x + 34}" cy="{y + 34}" r="18" fill="{RUST}"/>' + t(x + 34, y + 42, n, 22, 700, CARD))
-    b.append(t(x + tw / 2, y + 150, word, 30, 600))
+    row, col = divmod(i, 3)
+    x = x0 + col * (tw + gx) + (0 if row == 0 else (tw + gx) / 2)
+    y = y0 + row * (th + gy)
+    b.append(f'<rect x="{x:g}" y="{y}" width="{tw}" height="{th}" rx="20" fill="{CARD}" stroke="#e4ddd0" stroke-width="2"/>')
+    b.append(f'<rect x="{x + 9:g}" y="{y + 9}" width="{tw - 18}" height="104" rx="14" fill="{tint}"/>')
+    b.append(img(icon, x + tw / 2 - 42, y + 18, 84, 84, "xMidYMid"))
+    b.append(f'<circle cx="{x + 28:g}" cy="{y + 28}" r="16" fill="{RUST}"/>' + t(x + 28, y + 35, n, 20, 700, CARD))
+    b.append(t(x + tw / 2, y + 148, word, 23, 600))
 # two people + bubble
 b.append(bubble(856, 58, 296, 58, "ลองบนมือถือไปพร้อมกัน", 24, 1004))
 b.append(img("ag-student-ask", 846, 150, 170, 282))
@@ -71,9 +74,9 @@ b.append(img("ai-normal-happy", 996, 150, 170, 282))
 b.append(f'<rect x="24" y="446" width="{W - 48}" height="62" rx="20" fill="{CARD}" stroke="#e4ddd0" stroke-width="2"/>')
 b.append(t(W / 2, 487, "เตรียมมือถือ + แอป ChatGPT (บัญชีฟรีใช้ได้) · ไม่เน้นทฤษฎี ทำไปทีละขั้น", 25, 600))
 save("t01-cover.svg", W, H,
-     "ภาพเปิดการบรรยาย: หุ่นยนต์ทักว่า สวัสดีชาวอักษรฯ ตรงกลางเป็นสี่เทคนิคของวันนี้ คือ สั่งให้ชัด ให้ตัวอย่าง ให้ดูรูป ให้ช่วยคิด "
+     "ภาพเปิดการบรรยาย: หุ่นยนต์ทักว่า สวัสดีชาวอักษรฯ ตรงกลางเป็นห้าเรื่องของวันนี้ คือ สั่งให้ชัด ให้ตัวอย่าง ให้ดูรูป ให้ช่วยวางแผน อ่านเอกสาร "
      "ขวาเป็นสองคนถือมือถือ พูดว่า ลองบนมือถือไปพร้อมกัน ด้านล่าง: เตรียมมือถือและแอป ChatGPT บัญชีฟรีใช้ได้ "
-     "เสาร์ 12 ธันวาคม 2569 สองชั่วโมง ลงมือทำ 6 ครั้ง", b)
+     "เสาร์ 12 ธันวาคม 2569 สองชั่วโมง ห้าเรื่อง ลงมือทำบนมือถือ", b)
 
 # ---------------------------------------------------------------- hero (page banner art)
 def qr_card(x, y, side, label):

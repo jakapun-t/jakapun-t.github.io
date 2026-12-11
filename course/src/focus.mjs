@@ -50,9 +50,11 @@ function sectionFrames(s, ctx) {
     return null;
   };
 
+  let top = -1; // index in s.blocks of the top-level block being walked (focus: full)
   const walk = (nodes, fn, parentExercise = null) => {
     for (let i = 0; i < nodes.length; i++) {
       const n = nodes[i];
+      if (nodes === s.blocks) top = i;
       // {focus=false} on ::: columns, ::: exercise or ::: steps: no projector frame from it or anything inside it
       // (put a compact ::: focus {page=false} copy next to it instead)
       if (n.type === 'container' && ['columns', 'exercise', 'steps'].includes(n.name) && n.attrs?.focus === 'false') continue;
@@ -63,7 +65,17 @@ function sectionFrames(s, ctx) {
     }
   };
 
+  const owner = [];
   walk(s.blocks, (n, i, siblings, exercise) => {
+    const before = out.length;
+    frameFor(n, i, siblings, exercise);
+    for (let k = before; k < out.length; k++) owner[k] = top;
+  });
+  if (ctx.focusFull) return withPageText(s, out, owner, head, frame, ctx);
+  if (out.length) return out;
+  return [defaultFrame()];
+
+  function frameFor(n, i, siblings, exercise) {
     if (n.type === 'container' && n.name === 'columns') {
       const f = columnsFrame(n);
       if (f) out.push(f);
@@ -93,10 +105,10 @@ function sectionFrames(s, ctx) {
     } else if (n.type === 'container' && n.name === 'transform' && n.attrs.focus !== 'false') {
       out.push(frame('transform', `${head(' fx-head-sm')}<div class="fx-body">${renderTransform(n, { ...ctx, file: ctxFile(), renderBlocks: (nodes) => renderBlocks(nodes, ctx) })}</div>`));
     }
-  });
-  if (out.length) return out;
+  }
 
   // default: heading plus the first visual block
+  function defaultFrame() {
   let visual = null;
   walk(s.blocks, (n) => {
     if (visual) return;
@@ -105,7 +117,118 @@ function sectionFrames(s, ctx) {
     else if (n.type === 'table' || n.type === 'deflist') visual = n;
   });
   const compact = visual && (visual.type === 'table' || visual.type === 'fence');
-  return [frame(visual ? 'default' : 'title', `${head(!visual ? ' fx-head-lg' : compact ? ' fx-head-sm' : '')}${visual ? `<div class="fx-body">${visualHtml(visual, ctx)}</div>` : ''}`)];
+  return frame(visual ? 'default' : 'title', `${head(!visual ? ' fx-head-lg' : compact ? ' fx-head-sm' : '')}${visual ? `<div class="fx-body">${visualHtml(visual, ctx)}</div>` : ''}`);
+  }
+}
+
+// ---------------------------------------------------------------- focus: full (talks, 2026-12)
+// `focus: full` in course.yml or front matter: the projector keeps the page's own text (teacher's request: the
+// slides should be as close to the page as possible). Each card still makes its usual frames, plus one frame for
+// every figure, prompt, table or other visual that sits on the page outside a ::: focus block. The page text
+// between them goes with them: the last plain line before a frame becomes its lead (the card's question), and
+// the points, warnings and notes after a frame go under it. "อ่านเพิ่มเติม / Read more" lists stay on the page.
+// A frame taller than the screen is shrunk to fit by focus.js (.fx-fit).
+
+const READ_MORE = /^\*\*(อ่านเพิ่มเติม|Learn more|Read more)/;
+const plainText = (t) => t.replace(/<[^>]+>/g, '').replace(/[*_`\\]/g, '').replace(/\s+/g, ' ').trim();
+
+function withPageText(s, out, owner, head, frame, ctx) {
+  // what the projector-only copies (::: focus {page=false}) already show, so the page version is not repeated
+  const copies = s.blocks.filter((b) => b.type === 'container' && b.name === 'focus' && b.attrs?.page === 'false');
+  const copyLangs = new Set(copies.flatMap((c) => c.children.filter((x) => x.type === 'fence').map((x) => x.lang)));
+  const copyText = plainText(copies.map((c) => (c.lines ?? []).join(' ')).join(' '));
+
+  const units = []; // { frames: [html] } or { text: [node] }
+  const pushText = (node) => {
+    const last = units[units.length - 1];
+    if (last && last.text) last.text.push(node);
+    else units.push({ text: [node] });
+  };
+  let skipList = false;
+  s.blocks.forEach((n, t) => {
+    const mine = out.filter((_, k) => owner[k] === t);
+    // a projector-only frame (::: focus {page=false}, such as a title slide) was drawn for the screen: no page text on it
+    const own = n.type === 'container' && n.name === 'focus' && n.attrs?.page === 'false';
+    if (mine.length) { units.push({ frames: mine, own }); skipList = false; return; }
+    if (n.type === 'container' && ['summary', 'focus', 'columns', 'exercise', 'steps', 'transform'].includes(n.name)) return;
+    const visual =
+      (n.type === 'fence' && !['output', 'project'].includes(n.lang) && !(n.lang === 'prompt' && n.attrs.attach) && n.attrs.focus !== 'false' && !copyLangs.has(n.lang)) ||
+      n.type === 'table' || n.type === 'deflist' || (n.type === 'container' && ['example', 'tokens'].includes(n.name));
+    if (visual) {
+      const html = visualHtml(n, ctx);
+      if (html) { units.push({ frames: [frame('page', `${head(' fx-head-sm')}<div class="fx-body">${html}</div>`)] }); skipList = false; }
+      return;
+    }
+    if (n.type === 'md') {
+      for (const chunk of n.text.split(/\n\s*\n/)) {
+        const text = chunk.trim();
+        if (!text) continue;
+        const isList = /^\s*(?:[-*]|\d+[.)])\s/.test(text);
+        if (READ_MORE.test(text)) { skipList = true; continue; }
+        if (skipList && isList) continue;
+        skipList = false;
+        const pt = plainText(text);
+        if (copyText && pt.length > 8 && copyText.includes(pt.slice(0, 24))) continue;
+        pushText({ ...n, text, isList });
+      }
+      return;
+    }
+    if (n.type === 'fence' || n.type === 'html') return;
+    pushText(n); // warnings, concepts and other boxed notes
+  });
+
+  const frameUnits = units.map((u, k) => (u.frames ? k : -1)).filter((k) => k >= 0);
+  const takers = frameUnits.filter((k) => !units[k].own); // frames that can carry page text
+  const textHtml = (nodes, cls) => (nodes.length ? `<div class="${cls}">${renderBlocks(nodes, ctx)}</div>` : '');
+  if (!takers.length) {
+    // nothing can carry the text: the projector-only frames as drawn, then one frame of the page text
+    const all = units.flatMap((u) => u.text ?? []);
+    const own = units.flatMap((u) => u.frames ?? []);
+    if (!all.length) return own.length ? own : [frame('title', head(' fx-head-lg'))];
+    return [...own, frame('title', `${head('')}<div class="fx-fit">${textHtml(all, 'fx-notes')}</div>`)];
+  }
+  const lead = new Map();
+  const notes = new Map();
+  units.forEach((u, k) => {
+    if (!u.text) return;
+    const prev = takers.filter((f) => f < k).pop();
+    const next = takers.find((f) => f > k);
+    let before = [...u.text];
+    let after = [];
+    if (next !== undefined && prev !== undefined) {
+      // the last plain line opens the next frame; everything else belongs to the frame before
+      const last = before[before.length - 1];
+      after = last && last.type === 'md' && !last.isList ? [before.pop()] : [];
+      notes.set(prev, before);
+      lead.set(next, after);
+    } else if (next !== undefined) lead.set(next, before);
+    else notes.set(prev, before);
+  });
+  // long notes (many points, or a boxed warning) get a frame of their own right after the visual, so neither
+  // the picture nor the text has to shrink much
+  const textLen = (nodes) => nodes.reduce((t, n) => t + plainText(n.text ?? (n.lines ?? []).join(' ')).length, 0);
+  const long = (nodes) => textLen(nodes) > 520;
+  const result = [];
+  for (const k of frameUnits) {
+    const fs = units[k].frames;
+    if (units[k].own) { result.push(...fs); continue; } // projector-only frames stay exactly as drawn
+    const nts = notes.get(k) ?? [];
+    const apart = nts.length && long(nts);
+    fs.forEach((html, j) => {
+      const l = j === 0 ? textHtml(lead.get(k) ?? [], 'fx-lead') : '';
+      const nt = j === fs.length - 1 && !apart ? textHtml(nts, 'fx-notes') : '';
+      // everything under the heading goes in one box that focus.js can shrink to fit the screen
+      const m = html.match(/^([\s\S]*?<\/header>)([\s\S]*)(<\/section>)$/);
+      if (!m) { result.push(html); return; }
+      // a picture (figure or step-through) with page text: two columns, picture left, so the picture stays big
+      // (teacher's request, 2026-12-11); exercises keep their question-then-answer layout
+      const picture = /class="(fig|ixp)\b/.test(m[2]) && !/fx-k-exercise/.test(m[1]);
+      if (picture && (l || nt)) result.push(`${m[1]}<div class="fx-fit fx-split"><div class="fx-split-media">${m[2]}</div><div class="fx-split-text">${l}${nt}</div></div>${m[3]}`);
+      else result.push(`${m[1]}<div class="fx-fit">${l}${m[2]}${nt}</div>${m[3]}`);
+    });
+    if (apart) result.push(frame('notes', `${head(' fx-head-sm')}<div class="fx-fit">${textHtml(nts, 'fx-notes fx-notes-big')}</div>`));
+  }
+  return result;
 }
 
 // What one side of a ::: columns frame shows: visuals as they are, lists as big points.

@@ -39,6 +39,27 @@ html.fx-on, html.fx-on body { overflow: hidden; }
 .fx-code-tag code { background: none; }
 
 .fx-body { display: flex; flex-direction: column; align-items: center; gap: calc(24 * var(--u)); min-height: 0; }
+/* focus: full (talks): the page's text around a frame's visual; the whole box shrinks to fit (focus.js fitFrame) */
+.fx-fit { display: flex; flex-direction: column; gap: calc(22 * var(--u)); flex: 0 0 auto; } /* never squeezed: it overflows, then fitFrame shrinks it whole */
+.fx-lead, .fx-notes { width: 100%; max-width: 62em; margin: 0 auto; text-align: left; }
+.fx-lead p { margin: 0; font-size: max(16px, calc(30 * var(--u))); line-height: 1.55; }
+.fx-notes { font-size: max(16px, calc(26 * var(--u))); line-height: 1.6; }
+.fx-notes > * + *, .fx-lead > * + * { margin-top: calc(14 * var(--u)); }
+.fx-notes p, .fx-notes ol, .fx-notes ul { margin: 0; }
+.fx-notes ol, .fx-notes ul { padding-left: 1.4em; }
+.fx-notes li + li { margin-top: calc(6 * var(--u)); }
+.fx-notes-big { font-size: max(16px, calc(32 * var(--u))); }
+/* picture + page text: picture left (the wider column), text right */
+.fx-split { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: calc(40 * var(--u)); align-items: center; width: 100%; }
+.fx-split-media { min-width: 0; display: flex; flex-direction: column; }
+.fx-split-media > .fx-body { align-items: stretch; }
+.fx-split-text { min-width: 0; display: flex; flex-direction: column; gap: calc(18 * var(--u)); }
+.fx-split-text .fx-lead, .fx-split-text .fx-notes { max-width: none; margin: 0; }
+.fx-split .diagram, .fx-split .fig-media img { max-height: calc(540 * var(--u)); }
+/* inside the fit box a figure's wrappers take the full width (otherwise the picture collapses to 300 px) */
+.fx-fit .fx-blocks:has(.fig) { align-self: stretch; width: 100%; display: flex; flex-direction: column; }
+/* a figure under page text keeps the frame's width (its box no longer stretches it) */
+.fx-fit .fig-media > svg.diagram, .fx-fit .fig-media > img { align-self: stretch; width: 100%; object-fit: contain; }
 .fx-frame code:not(.tf-code, .ixp code) { font-size: .9em; }
 
 /* ---------- big objects: strings, chips, display text ---------- */

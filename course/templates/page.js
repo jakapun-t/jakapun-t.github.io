@@ -197,7 +197,7 @@
     for (var j = 0; j < frames.length; j++) {
       var f = frames[j];
       var over = f.scrollHeight - f.clientHeight;
-      var body = f.querySelector('.fx-body, .fx-codegrid') || f.lastElementChild;
+      var body = f.querySelector('.fx-fit') || f.querySelector('.fx-body, .fx-codegrid') || f.lastElementChild;
       if (over > 0 && body) {
         // zoom also changes how wide the content lays out, so search for the largest zoom that fits
         var lo = 0.4;
