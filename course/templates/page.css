@@ -1122,12 +1122,14 @@ thead .ixp-c-idx { padding: calc(6 * var(--ix)) calc(12 * var(--ix)); font-famil
 @media print { .yt-frame, .yt-card { display: none; } }
 
 /* ---------- banner picture (front matter banner_art) ---------- */
-.banner-has-art { position: relative; }
+/* tall enough for the whole picture (its QR code sits at the top right), text centred beside it */
+.banner-has-art { position: relative; min-height: min(42vw, 540px); justify-content: center; }
 .banner-art { position: absolute; right: 24px; bottom: 0; width: min(40%, 520px); pointer-events: none; }
 .banner-art svg.diagram.diagram-wide { display: block; width: 100%; height: auto; min-width: 0; max-width: none; }
 .banner-has-art > :not(.banner-art) { max-width: 56%; position: relative; }
 .banner-has-art h1 { max-width: 14ch; }
 @media (max-width: 900px) {
+  .banner-has-art { min-height: 0; }
   .banner-art { position: static; width: min(100%, 360px); margin: 0 auto -56px; order: 9; }
   .banner-has-art > :not(.banner-art) { max-width: none; }
   .banner-has-art h1 { max-width: 20ch; }

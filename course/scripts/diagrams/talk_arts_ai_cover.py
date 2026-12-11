@@ -76,11 +76,44 @@ save("t01-cover.svg", W, H,
      "เสาร์ 12 ธันวาคม 2569 สองชั่วโมง ลงมือทำ 6 ครั้ง", b)
 
 # ---------------------------------------------------------------- hero (page banner art)
-W, H = 520, 330
-b = [bubble(20, 8, 250, 54, "สวัสดีชาวอักษรฯ!", 24, 120),
-     img("ag-robot-mini", 0, 84, 240, 246),
-     img("ag-student-ask", 226, 100, 150, 230),
-     img("ai-normal-happy", 356, 100, 150, 230)]
-for i, (n, word, icon, tint) in enumerate(TILES):
-    pass
-save("t01-hero.svg", W, H, "หุ่นยนต์ทักทายว่า สวัสดีชาวอักษรฯ ข้าง ๆ เป็นสองคนถือมือถือ", b)
+def qr_card(x, y, side, label):
+    """A styled QR code of the talk's public address (assets/qr-arts-ai-2026-q.json, level Q, made once with segno
+    for https://jakapun-t.github.io/talks/arts-ai-2026.html): round ink dots, rust corner eyes, the robot in the
+    middle. Tested with a QR reader after every change (it must still read as that address)."""
+    import json
+    m = json.load(open(os.path.join(HERE, "assets", "qr-arts-ai-2026-q.json")))
+    n = len(m)
+    c = side / (n + 2)                       # one module; a 1-module margin inside the white card
+    ox, oy = x + c, y + c
+    mid, hole = (n - 1) / 2, 4.3             # modules hidden under the robot (level Q repairs them)
+    out = [f'<rect x="{x - 12:g}" y="{y - 12:g}" width="{side + 24:g}" height="{side + 62:g}" rx="26" fill="{CARD}" stroke="#e4ddd0" stroke-width="2"/>']
+    eyes = [(0, 0), (n - 7, 0), (0, n - 7)]
+    dots = []
+    for r in range(n):
+        for k in range(n):
+            if not m[r][k] or any(ex <= k < ex + 7 and ey <= r < ey + 7 for ex, ey in eyes):
+                continue
+            if (r - mid) ** 2 + (k - mid) ** 2 < hole ** 2:
+                continue
+            dots.append(f'M{ox + (k + .5) * c - c * .47:.2f} {oy + (r + .5) * c:.2f}a{c * .47:.2f} {c * .47:.2f} 0 1 0 {c * .94:.2f} 0a{c * .47:.2f} {c * .47:.2f} 0 1 0 -{c * .94:.2f} 0z')
+    out.append(f'<path d="{"".join(dots)}" fill="{INK}"/>')
+    for ex, ey in eyes:                       # corner eyes: a rounded rust ring with an ink centre
+        ax, ay = ox + ex * c, oy + ey * c
+        out.append(f'<rect x="{ax + c / 2:.2f}" y="{ay + c / 2:.2f}" width="{6 * c:.2f}" height="{6 * c:.2f}" rx="{1.7 * c:.2f}" fill="none" stroke="{RUST}" stroke-width="{c:.2f}"/>')
+        out.append(f'<rect x="{ax + 2 * c:.2f}" y="{ay + 2 * c:.2f}" width="{3 * c:.2f}" height="{3 * c:.2f}" rx="{c:.2f}" fill="{INK}"/>')
+    cx, cy = ox + n * c / 2, oy + n * c / 2
+    out.append(f'<circle cx="{cx:.2f}" cy="{cy:.2f}" r="{(hole - .35) * c:.2f}" fill="#f7e6dc"/>')
+    rw = (hole - .5) * c * 2
+    out.append(img("ag-robot-mini", cx - rw / 2, cy - rw / 2 + c * .3, rw, rw, "xMidYMid"))
+    out.append(f'<rect x="{x:g}" y="{y + side + 6:g}" width="{side:g}" height="34" rx="17" fill="{RUST}"/>')
+    out.append(t(x + side / 2, y + side + 30, label, 19, 600, CARD))
+    return "".join(out)
+
+
+W, H, DY = 520, 508, 178
+b = [qr_card(306, 14, 196, "สแกนเปิดหน้านี้"),
+     bubble(20, 8 + DY, 250, 54, "สวัสดีชาวอักษรฯ!", 24, 120),
+     img("ag-robot-mini", 0, 84 + DY, 240, 246),
+     img("ag-student-ask", 226, 100 + DY, 150, 230),
+     img("ai-normal-happy", 356, 100 + DY, 150, 230)]
+save("t01-hero.svg", W, H, "คิวอาร์โค้ดของหน้านี้ jakapun-t.github.io/talks/arts-ai-2026.html หุ่นยนต์ทักทายว่า สวัสดีชาวอักษรฯ ข้าง ๆ เป็นสองคนถือมือถือ", b)
