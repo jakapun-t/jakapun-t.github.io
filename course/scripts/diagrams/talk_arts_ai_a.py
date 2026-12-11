@@ -19,8 +19,8 @@ OUT = sys.argv[1] if len(sys.argv) > 1 else "courses/talks/images"
 
 # ================================================================ t01-rcrc
 s = Fig(OUT, "t01-rcrc", "คำสั่งสั้น เทียบกับคำสั่งที่บอกครบ 4 เรื่อง ซ้าย: ช่วยเขียนข้อความปฏิเสธคนชวนซื้อประกัน ได้ข้อความทางการ "
-        "หลายแบบ ไม่รู้ว่าคุยกับใคร ยังไม่ใช่เรา ขวา: 1 บทบาท เขียนข้อความสุภาพ ชัดเจน 2 บริบท รุ่นพี่ชวนซื้อประกัน เรามีแล้ว "
-        "3 คำสั่ง ร่างข้อความปฏิเสธ 4 เงื่อนไข ไม่เกิน 3 บรรทัด ไม่ให้ความหวัง ได้ข้อความสั้นที่ส่งได้เลย ไม่เสียน้ำใจ")
+        "หลายแบบ ไม่รู้ว่าคุยกับใคร ยังไม่ใช่เรา ขวา: 1 บทบาท เขียนข้อความสุภาพ ชัดเจน 2 บริบท รุ่นพี่ชวนซื้อประกัน เราเพิ่งต่อประกันไป "
+        "3 คำสั่ง ร่างข้อความปฏิเสธ 4 เงื่อนไข ไม่เกิน 3 บรรทัด ไม่ให้ความหวัง ได้ข้อความสั้นที่ส่งได้เลย ขอบคุณ บอกเหตุผล และขอโทษ ไม่เสียน้ำใจ")
 LX, LW, RX, RW, PY, PH = 20, 480, 520, 640, 10, 490
 s.panel(LX, PY, LW, PH, "bad")
 s.panel(RX, PY, RW, PH, "good")
@@ -29,7 +29,11 @@ s.head(RX + 24, 56, True, "บอกครบ 4 เรื่อง")
 # left: one short line in the app -> a formal reply with blanks
 WX, WY, WW, WH = LX + 24, 76, LW - 48, 272
 top = s.window(WX, WY, WW, WH, bar=42)
-b = s.said(0, top + 12, 0, ["ช่วยเขียนข้อความปฏิเสธคนชวนซื้อประกัน"], 23, "you", right=WX + WW - 14)
+ASK0 = "ช่วยเขียนข้อความปฏิเสธคนชวนซื้อประกัน"
+fs0 = 23
+while tw(ASK0, fs0) + 36 > WW - 28: fs0 -= 1  # the sent message must stay inside the chat window
+print("rcrc prompt font", fs0, "width", tw(ASK0, fs0) + 36, "room", WW - 28)
+b = s.said(0, top + 12, 0, [ASK0], fs0, "you", right=WX + WW - 14)
 by = b + 10
 s.rect(WX + 14, by, 344, 138, TONE["amber"]["bg"], 18, BORDER, 1.3)
 s.lines(WX + 32, by + 34, ["ขอบคุณที่นำเสนอประกันให้", "ขออนุญาตปฏิเสธก่อนนะคะ"], 23, "text", "start", INK, 32)
@@ -44,7 +48,7 @@ s.chip(e + 10, 386, "ภาษาทางการ", "white", 23, 44)
 s.pic("ag-robot-think", LX + LW - 118, 358, 100, 134)
 s.verdict(LX + 24, PY + PH - 66, LW - 48 - 106, False, "ยังไม่ใช่เรา", 52)
 # right: the four parts, numbered -> a short LINE message
-ROWS = [("บทบาท", "เขียนข้อความสุภาพ ชัดเจน", "profile", "blue"), ("บริบท", "รุ่นพี่ชวนซื้อประกัน เรามีแล้ว", "calendar", "amber"),
+ROWS = [("บทบาท", "เขียนข้อความสุภาพ ชัดเจน", "profile", "blue"), ("บริบท", "รุ่นพี่ชวนซื้อประกัน เราเพิ่งต่อไป", "calendar", "amber"),
         ("คำสั่ง", "ร่างข้อความปฏิเสธ", "pencil", "good"), ("เงื่อนไข", "≤ 3 บรรทัด ไม่ให้ความหวัง", "ruler", "bad")]
 for k, (key, txt, icon, tone) in enumerate(ROWS):
     y = 78 + k * 54
@@ -57,7 +61,8 @@ for k, (key, txt, icon, tone) in enumerate(ROWS):
 ry = 78 + 4 * 54 + 12
 s.arrow(RX + RW / 2, ry - 16, RX + RW / 2, ry - 2)
 s.pic("ag-robot-mini", RX + 22, ry + 2, 118, 110)
-LINE = ["ขอบคุณที่นึกถึงนะคะพี่", "ยังไม่สะดวกทำเพิ่มค่ะ", "ไว้เจอกันงานรุ่นนะคะ"]
+LINE = ["ขอบคุณที่นึกถึงนะคะพี่", "เพิ่งต่อประกันไปเดือนก่อนค่ะ", "ขอโทษนะคะ ไว้เจอกันงานรุ่น"]
+print("rcrc bubble", max(tw(r, 23) for r in LINE) + 44, "room", RW - 160 - 116 - 8)
 bw = max(tw(r, 23) for r in LINE) + 44
 s.bubble(RX + 160, ry, bw, 114, "l", 56, shadow=True)
 s.lines(RX + 182, ry + 35, LINE, 23, "text", "start", INK, 33)
@@ -132,9 +137,14 @@ s.panel(RX, PY, RW, PH, "good")
 s.head(LX + 24, PY + 46, False, "เล่าเฉย ๆ")
 s.head(RX + 24, PY + 46, True, "บอกหน้า และยกข้อความ")
 # left: an answer with no source
-s.pic("ag-robot-mini", LX + 12, PY + 78, 104, 112)
-s.bubble(LX + 126, PY + 68, LW - 150, 112, "l", 62, shadow=True)
-s.lines(LX + 148, PY + 112, ["มีค่าธรรมเนียม", "นิดหน่อย"], 27, "bold", "start", INK, 42)
+s.pic("ag-robot-mini", LX + 6, PY + 84, 92, 100)
+QB = ["มีค่าธรรมเนียม", "นิดหน่อย"]
+qx, qw = LX + 112, LW - 124  # the bubble runs to 12 px from the panel edge
+fsq = 27
+while max(tw(r, fsq, "bold") for r in QB) > qw - 40: fsq -= 0.5  # the words must stay inside the bubble
+print("quote-back bubble font", fsq)
+s.bubble(qx, PY + 68, qw, 112, "l", 62, shadow=True)
+s.lines(qx + 20, PY + 112, QB, fsq, "bold", "start", INK, 42)
 s.ic("document", LX + 70, PY + 232, 76, opacity=0.4)
 s.t(LX + 70, PY + 250, "?", 50, "bold", "middle", ACCENT)
 s.t(LX + 122, PY + 242, "มาจากไหน?", 26, "bold", "start", TONE["bad"]["fg"])

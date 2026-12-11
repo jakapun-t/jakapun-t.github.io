@@ -213,7 +213,8 @@ function withPageText(s, out, owner, head, frame, ctx) {
     const fs = units[k].frames;
     if (units[k].own) { result.push(...fs); continue; } // projector-only frames stay exactly as drawn
     const nts = notes.get(k) ?? [];
-    const apart = nts.length && long(nts);
+    // an exercise frame keeps its question-then-answer steps clear: the page's notes after it get their own frame
+    const apart = nts.length && (long(nts) || fs.some((h) => /fx-k-exercise/.test(h)));
     fs.forEach((html, j) => {
       const l = j === 0 ? textHtml(lead.get(k) ?? [], 'fx-lead') : '';
       const nt = j === fs.length - 1 && !apart ? textHtml(nts, 'fx-notes') : '';
@@ -223,7 +224,12 @@ function withPageText(s, out, owner, head, frame, ctx) {
       // a picture (figure or step-through) with page text: two columns, picture left, so the picture stays big
       // (teacher's request, 2026-12-11); exercises keep their question-then-answer layout
       const picture = /class="(fig|ixp)\b/.test(m[2]) && !/fx-k-exercise/.test(m[1]);
-      if (picture && (l || nt)) result.push(`${m[1]}<div class="fx-fit fx-split"><div class="fx-split-media">${m[2]}</div><div class="fx-split-text">${l}${nt}</div></div>${m[3]}`);
+      // a tall prompt of short lines (a list or Markdown prompt) also sits left with the text beside it, so it keeps its size
+      const promptLines = /class="prompt-card/.test(m[2])
+        ? ((m[2].match(/class="prompt-text"[^>]*>([\s\S]*?)<\/div>/) ?? [])[1] ?? '').replace(/<br\s*\/?>/g, '\n').replace(/<[^>]+>/g, '').split('\n').filter((x) => x.trim())
+        : [];
+      const tallPrompt = promptLines.length >= 8 && Math.max(...promptLines.map((x) => x.length)) <= 90;
+      if ((picture || tallPrompt) && (l || nt)) result.push(`${m[1]}<div class="fx-fit fx-split"><div class="fx-split-media">${m[2]}</div><div class="fx-split-text">${l}${nt}</div></div>${m[3]}`);
       else result.push(`${m[1]}<div class="fx-fit">${l}${m[2]}${nt}</div>${m[3]}`);
     });
     if (apart) result.push(frame('notes', `${head(' fx-head-sm')}<div class="fx-fit">${textHtml(nts, 'fx-notes fx-notes-big')}</div>`));

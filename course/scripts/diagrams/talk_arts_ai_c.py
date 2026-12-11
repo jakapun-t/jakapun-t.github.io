@@ -143,14 +143,30 @@ s.panel(LX, PY, LW, PH, "bad")
 s.panel(RX, PY, RW, PH, "good")
 s.head(LX + 24, 60, False, "พิมพ์ติดกันยาว ๆ")
 s.head(RX + 24, 60, True, "ขึ้นบรรทัดใหม่ทีละเรื่อง")
-# left: one block of text
-s.card(LX + 24, 84, 372, 206, 20, shadow=True)
-s.lines(LX + 46, 124, ["ช่วยร่างประกาศงานเลี้ยงรุ่น", "วันเสาร์เที่ยงร้านแถวสามย่าน", "ให้ทุกคนตอบภายในวันพฤหัสบดี",
-                       "ขอสั้น ๆ เป็นข้อ ๆ", "ไม่เกินห้าบรรทัด"], 24, "text", "start", INK, 36, 330)
-e = s.chip(LX + 24, 330, "ทุกเรื่องปนกัน", "white", 23, 44)
-s.chip(e + 10, 330, "ตกหล่นง่าย", "white", 23, 44)
-s.pic("ag-robot-think", LX + LW - 122, 176, 110, 196)
-for dx, dy, r in ((-112, 158, 15), (-74, 128, 19), (-34, 158, 15)):
+# keycaps: on a computer or in a browser, Shift + Enter starts a new line (Enter alone sends) (teacher, 2026-12-11)
+def keycap(x, y, label, fs=19):
+    w = tw(label, fs, "bold") + 26
+    s.rect(x, y + 4, w, 36, "#d9d2c4", 9)
+    s.rect(x, y, w, 36, CARD, 9, INK2, 1.6)
+    s.t(x + w / 2, y + 25, label, fs, "bold", "middle", INK)
+    return x + w
+KX = RX + 24 + 28 + 12 + tw("ขึ้นบรรทัดใหม่ทีละเรื่อง", 28, "bold") + 22
+x = keycap(KX, 30, "Shift")
+s.t(x + 13, 55, "+", 22, "bold", "middle", INK)
+x = keycap(x + 26, 30, "Enter")
+print("layout keycaps end", x, "panel end", RX + RW - 14)
+# left: one block of text, no spaces and no line breaks: two crammed lines across the panel (teacher, 2026-12-11: "more extreme")
+RUN = ["ช่วยร่างประกาศงานเลี้ยงรุ่นวันเสาร์เที่ยงร้านแถวสามย่าน", "ตอบภายในวันพฤหัสขอเป็นข้อๆไม่เกินห้าบรรทัด"]  # split between words
+CWL, fsr = LW - 48, 22
+while max(tw(r, fsr) for r in RUN) > CWL - 44: fsr -= 0.5
+print("layout run-on font", fsr)
+s.card(LX + 24, 84, CWL, 2 * fsr * 1.5 + 34, 20, shadow=True)
+s.lines(LX + 44, 84 + 17 + fsr, RUN, fsr, "text", "start", INK, fsr * 1.5, CWL - 40)
+e = s.chip(LX + 24, 196, "ทุกเรื่องปนกัน", "white", 23, 44)
+s.chip(LX + 24, 252, "ตกหล่นง่าย", "white", 23, 44)
+s.chip(LX + 24, 308, "ไม่เว้นวรรค ไม่ขึ้นบรรทัด", "white", 23, 44)
+s.pic("ag-robot-think", LX + LW - 150, 200, 120, 184)
+for dx, dy, r in ((-196, 232, 15), (-160, 204, 19), (-122, 226, 15)):
     s.circle(LX + LW + dx, dy, r, CARD, ACCENT, 1.8)
     s.t(LX + LW + dx, dy + r * 0.45, "?", r * 1.3, "bold", "middle", ACCENT)
 s.verdict(LX + 24, PY + PH - 70, LW - 48, False, "อ่านยาก ทั้งเราและ AI")
@@ -163,7 +179,10 @@ BANDS = [("blue", 94, ["คำสั่ง: ร่างประกาศงา
 for k, (tone, y, rows, lab) in enumerate(BANDS):
     h = len(rows) * 36 + 10
     s.rect(BX + 10, y, BW - 20, h, TONE[tone]["bg"], 12)
-    s.lines(BX + 22, y + 31, rows, 22.5, "bold" if k != 1 else "text", "start", INK, 36, BW - 40)
+    kind = "bold" if k != 1 else "text"
+    fsb = 22.5
+    while max(tw(r, fsb, kind) for r in rows) > BW - 44: fsb -= 0.5  # keep every line inside its band
+    s.lines(BX + 22, y + 31, rows, fsb, kind, "start", INK, 36, BW - 40)
     cy = y + h / 2
     s.line(BX + BW - 8, cy, BX + BW + 20, cy, TONE[tone]["dot"], 3)
     s.badge(BX + BW + 40, cy, k + 1, 19, TONE[tone]["dot"])
