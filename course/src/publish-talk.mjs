@@ -11,6 +11,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import { buildCourse, loadCourse, COURSES_DIR } from './build.mjs';
 import { COURSE_DIR } from './page.mjs';
 import { copyFonts } from './fonts.mjs';
@@ -26,6 +27,42 @@ const outDir = path.resolve(COURSE_DIR, '..', 'public', 'talks');
 fs.mkdirSync(outDir, { recursive: true });
 copyFonts(path.resolve(COURSE_DIR, '..', 'public', 'courses')); // fonts live with the course pages
 
+// A talk is public, so its pictures need not sit inside the HTML (course pages must keep them inside the encrypted
+// payload). Each distinct picture becomes one file in public/talks/img/, named by its content, byte for byte the same:
+// the page and the projector share it, and phones fetch a photo only when the reader gets near it.
+// Wide screens fetch everything at once, so the slides keep working if the room's Wi-Fi drops.
+const imgDir = path.join(outDir, 'img');
+fs.mkdirSync(imgDir, { recursive: true });
+const pictures = new Set();
+function pixelSize(b, type) {
+  if (type === 'png') return [b.readUInt32BE(16), b.readUInt32BE(20)];
+  for (let i = 2; type === 'jpeg' && i + 9 < b.length; ) {
+    if (b[i] !== 0xff) { i++; continue; }
+    const m = b[i + 1];
+    if (m >= 0xc0 && m <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(m)) return [b.readUInt16BE(i + 7), b.readUInt16BE(i + 5)];
+    i += m === 0xff ? 1 : 2 + b.readUInt16BE(i + 2);
+  }
+  return null;
+}
+function picturesToFiles(html) {
+  const out = html.replace(/(href|src)="data:image\/(png|jpeg);base64,([A-Za-z0-9+/=]+)"/g, (_, attr, type, b64) => {
+    const bytes = Buffer.from(b64, 'base64');
+    const name = `${crypto.createHash('sha256').update(bytes).digest('hex').slice(0, 16)}.${type === 'png' ? 'png' : 'jpg'}`;
+    if (!pictures.has(name)) fs.writeFileSync(path.join(imgDir, name), bytes);
+    pictures.add(name);
+    // the size keeps the layout still (and the slide fitting right) before the picture arrives
+    const size = attr === 'src' ? pixelSize(bytes, type) : null;
+    return attr === 'src'
+      ? `loading="lazy" decoding="async"${size ? ` width="${size[0]}" height="${size[1]}"` : ''} src="img/${name}"`
+      : `href="img/${name}"`;
+  });
+  const loader = `<script>(function(){function all(){document.querySelectorAll('img[loading="lazy"]').forEach(function(i){i.loading='eager';});}
+addEventListener('load',function(){if(innerWidth>=900)all();});addEventListener('beforeprint',all);
+document.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('[data-print-slides]'))all();},true);})();</script>`;
+  const end = out.lastIndexOf('</body>');
+  return out.slice(0, end) + loader + '\n' + out.slice(end);
+}
+
 const { pages } = await buildCourse(slug, { dev: false, released: false });
 const written = [];
 for (const l of lectures) {
@@ -35,7 +72,7 @@ for (const l of lectures) {
     process.exit(1);
   }
   const page = pages.find((p) => p.name === `${l.slug}.html`);
-  const html = page.html
+  const html = picturesToFiles(page.html)
     .replaceAll('"../_fonts/', '"../courses/_fonts/')
     .replaceAll("'../_fonts/", "'../courses/_fonts/")
     .replaceAll('url(../_fonts/', 'url(../courses/_fonts/')
@@ -47,6 +84,8 @@ for (const l of lectures) {
   written.push(`${name}.html`);
 }
 
+for (const f of fs.readdirSync(imgDir)) if (!pictures.has(f)) fs.rmSync(path.join(imgDir, f)); // no longer used
+
 const files = path.join(COURSES_DIR, slug, 'files');
 if (fs.existsSync(files)) {
   for (const f of fs.readdirSync(files)) {
@@ -54,4 +93,4 @@ if (fs.existsSync(files)) {
     written.push(f);
   }
 }
-console.log(`✓ open (no password) → public/talks/: ${written.join(', ')}`);
+console.log(`✓ open (no password) → public/talks/: ${written.join(', ')} + ${pictures.size} pictures in img/`);
