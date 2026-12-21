@@ -75,7 +75,8 @@ export function parseLecture(source, file) {
   const seen = new Map();
   for (const s of sections) {
     if (!s.id) throw new LectureError(file, s.line, `section "${s.title}" has no ID. Add one like {#l10-s01 th="..."}`);
-    if (!/^l\d{2}-s\d{2}$/.test(s.id)) throw new LectureError(file, s.line, `section ID "${s.id}" must look like l10-s01 (lesson 10, section 1)`);
+    // lessons use l10-s01; handouts (front matter `handout: a1`) use their two-character code, a1-s01
+    if (!/^(l\d{2}|[a-z][a-z\d])-s\d{2}$/.test(s.id)) throw new LectureError(file, s.line, `section ID "${s.id}" must look like l10-s01 (lesson 10, section 1), or a1-s01 in a handout`);
     if (seen.has(s.id)) throw new LectureError(file, s.line, `section ID "${s.id}" is already used on line ${seen.get(s.id)}`);
     seen.set(s.id, s.line);
     s.end = [...s.lines].reverse().find((l) => l.text.trim())?.n ?? s.line;

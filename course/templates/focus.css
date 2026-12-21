@@ -22,6 +22,7 @@ html.fx-on, html.fx-on body { overflow: hidden; }
 .fx-frames { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
 .fx-frame { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: calc(52 * var(--u)); }
 .fx-k-default:has(.table-scroll), .fx-k-code, .fx-k-transform { gap: calc(28 * var(--u)); }
+.fx-frame.fx-tight { gap: calc(20 * var(--u)); } /* set by fitSteps (focus.js) when a picture stepper would be cut off */
 .fx-frame[hidden] { display: none; }
 
 .fx-head h2 {

@@ -44,6 +44,8 @@ export function releaseOf(course, lecture, today = todayBangkok()) {
     if (!date) throw new LectureError(lecture.rel, 1, `release must be a date like 2026-10-27, not "${own}"`);
     return { date, released: date <= today };
   }
+  // a handout has no class date, so it must say when it opens (it would otherwise go online at once)
+  if (lecture.meta.handout != null) throw new LectureError(lecture.rel, 1, 'a handout needs "release: YYYY-MM-DD" (the day it goes online)');
   const entry = (course.schedule ?? []).find((e) => Number(e.lesson) === Number(lecture.meta.lesson));
   const classDate = isoDate(entry?.date);
   if (classDate === undefined) throw new Error(`course.yml: lesson ${lecture.meta.lesson} has date "${entry.date}"; use YYYY-MM-DD`);

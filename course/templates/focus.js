@@ -65,6 +65,7 @@
     progress.setAttribute('aria-hidden', 'true');
 
     fitFrame(f);
+    fitSteps(f);
 
     var lastStep = si === n - 1;
     var atEnd = lastStep && fi === frames.length - 1;
@@ -93,7 +94,31 @@
     }
     box.style.zoom = String(lo);
   }
-  window.addEventListener('resize', function () { if (!deck.hidden) fitFrame(frames[fi]); });
+  // a picture stepper that would be cut off at the bottom of the frame: less air above it, then a smaller picture,
+  // measured on its tallest step so that every step keeps one size
+  function fitSteps(f) {
+    var figs = f.querySelectorAll('.stp-has-media');
+    if (!figs.length) return;
+    f.classList.remove('fx-tight');
+    for (var i = 0; i < figs.length; i++) figs[i].style.removeProperty('--stp-fit');
+    for (i = 0; i < figs.length; i++) {
+      var fig = figs[i], panels = fig.querySelectorAll('.stp-panel'), shown = null, tall = null, best = -1;
+      for (var k = 0; k < panels.length; k++) {
+        if (!panels[k].hidden) shown = panels[k];
+        var vb = (panels[k].querySelector('.stp-media svg') || {}).viewBox;
+        var h = vb && vb.baseVal && vb.baseVal.width ? vb.baseVal.height / vb.baseVal.width : 0;
+        if (h > best) { best = h; tall = panels[k]; }
+      }
+      if (!shown || !tall || best <= 0) continue;
+      shown.hidden = true; tall.hidden = false;
+      var svg = tall.querySelector('.stp-media svg'), pad = parseFloat(getComputedStyle(fig.querySelector('.ixp-body')).paddingBottom) || 0;
+      var cut = function () { return svg.getBoundingClientRect().bottom - (fig.getBoundingClientRect().bottom - pad); };
+      if (cut() > 1) f.classList.add('fx-tight');
+      if (cut() > 1) fig.style.setProperty('--stp-fit', Math.floor(svg.getBoundingClientRect().height - cut()) + 'px');
+      tall.hidden = true; shown.hidden = false;
+    }
+  }
+  window.addEventListener('resize', function () { if (!deck.hidden) { fitFrame(frames[fi]); fitSteps(frames[fi]); } });
 
   function go(delta) {
     var n = steps(frames[fi]);

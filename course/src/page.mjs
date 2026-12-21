@@ -31,10 +31,11 @@ const SITE = '../../';
 export function pageHtml({ course, meta, lessonPad, sectionsHtml, toc, sectionCount, lessonNav, files, dev, focusDeck = '', srcFile = null, frontMatter = null, scheduled = null, release = null }) {
   // dev preview only: where the in-page editor saves to
   const editable = dev && srcFile;
-  const isHome = !meta.lesson;
+  const isHandout = meta.handout != null;
+  const isHome = !meta.lesson && !isHandout;
   const fontsUrl = '../_fonts/';
   const lesson = Number(meta.lesson);
-  const title = `L${lessonPad} · ${meta.title} · ${course.title}`;
+  const title = isHandout ? `${meta.label_en ?? meta.title} · ${course.title}` : `L${lessonPad} · ${meta.title} · ${course.title}`;
   const totalLessons = course.lessons ?? (course.schedule ?? []).filter((e) => e.lesson != null).length;
 
   // course.yml `kind: talk`: a one-off special talk, not lesson N of a course (published open, see publish-talk.mjs)
@@ -45,11 +46,14 @@ export function pageHtml({ course, meta, lessonPad, sectionsHtml, toc, sectionCo
     const f = path.join(COURSE_DIR, 'courses', course.slug, meta.banner_art);
     if (fs.existsSync(f)) bannerArt = fs.readFileSync(f, 'utf8').replace(/<\?xml[^>]*>\s*/, '').replace(/<script[\s\S]*?<\/script>/gi, '').replace(/<title>[\s\S]*?<\/title>/, '');
   }
-  const pills = [`<li class="pill pill-accent">${T(isTalk ? ['การบรรยายพิเศษ', 'Special talk'] : UI.lessonOf(lesson, totalLessons || null))}</li>`, `<li class="pill">${T(UI.sections(sectionCount))}</li>`];
+  const pills = [`<li class="pill pill-accent">${T(isTalk ? ['การบรรยายพิเศษ', 'Special talk'] : isHandout ? [meta.label_th ?? meta.label_en ?? '', meta.label_en ?? meta.label_th ?? ''] : UI.lessonOf(lesson, totalLessons || null))}</li>`, `<li class="pill">${T(UI.sections(sectionCount))}</li>`];
   if (isTalk && meta.duration_th) pills.push(`<li class="pill">${T([meta.duration_th, meta.duration_en ?? meta.duration_th])}</li>`);
   // preview only: published builds never contain an unreleased lesson
   if (release && !release.released) pills.unshift(`<li class="pill badge-unreleased">${T(UI.unreleased(formatDate(release.date)))}</li>`);
   const date = formatDate(scheduled?.date);
+  const due = isHandout ? formatDate(meta.due) : null;
+  if (due) pills.push(`<li class="pill">${T([`กำหนดส่ง ${due[0]}`, `Due ${due[1]}`])}</li>`);
+  if (meta.points) pills.push(`<li class="pill">${T([`${meta.points} คะแนน`, `${meta.points} points`])}</li>`);
   if (date) pills.push(`<li class="pill">${T(date)}</li>`);
   if (meta.lab) {
     const lab = typeof meta.lab === 'string' ? { name: meta.lab } : meta.lab;

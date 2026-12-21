@@ -248,7 +248,7 @@ export function renderFigure(n, ctx) {
   ctx.figureBySrc ??= new Map();
   n.figNo ??= (n.attrs.src && ctx.figureBySrc.get(n.attrs.src)) || ++ctx.figureCount;
   if (n.attrs.src && !ctx.figureBySrc.has(n.attrs.src)) ctx.figureBySrc.set(n.attrs.src, n.figNo);
-  const label = `${Number(ctx.lessonPad)}.${n.figNo}`;
+  const label = /^\d+$/.test(ctx.lessonPad) ? `${Number(ctx.lessonPad)}.${n.figNo}` : `${n.figNo}`;
   const { src, source, alt } = n.attrs;
   const captionTh = n.text.trim();
   const captionEn = n.attrs.en ?? captionTh;

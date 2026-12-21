@@ -127,6 +127,12 @@ calendar changes every year. The year's calendar lives only in `course.yml` unde
 course home renders that schedule; a lesson page shows "บทที่ 10 จาก 14" and its date. Prev/next
 follow lesson numbers. Files are `lesson<NN>-<topic>.md`.
 
+### Handouts (added 2026-12, llm course)
+Assignments, the project page and the midterm guide are `handout-<code>-<name>.md` with front matter `handout: a1`
+(two characters: a letter, then a letter or digit) and section IDs `a1-s01`. They have no lesson number and stay out of prev/next. The
+course home lists them under "Assignments and project" (`label_th/en`, `title`, `due:` or `when_th/en`; `points:` adds a
+pill). `release: YYYY-MM-DD` is required; publish hides them until then, exactly like lessons.
+
 ### Release dates (added 2026-10, at the teacher's request)
 The teacher writes lessons ahead; each goes online a few days before its class (`src/release.mjs`).
 - Release date = the lesson's class `date` in `course.yml` `schedule:` minus
@@ -142,6 +148,7 @@ The teacher writes lessons ahead; each goes online a few days before its class (
 - Preview (`npm run dev` / `build`): every lesson is built and linked, and unreleased ones carry a
   "ยังไม่เผยแพร่ · เปิด <date>" badge on the course home and in the lesson banner.
 - `COURSE_TODAY=YYYY-MM-DD` pretends today is another date, for testing build and publish.
+- `COURSE_SOURCES=<dir>` and `COURSE_PREVIEW=<dir>` build from / into other folders (one lesson on its own).
 - A lesson only goes online when someone runs publish → commit → push on the teacher's Mac (the
   password is only there), so on release day publish must be run, by hand or by a scheduled job.
 
@@ -386,6 +393,7 @@ blocks the commit if:
 2. any staged `public/courses/**/*.html` is not a StatiCrypt file (check for its encrypted
    payload marker, and check that known content strings such as section titles from the source
    are absent);
+   strings from `courses/talks/files/` are skipped: those handouts are already public (2026-12);
 3. any staged file under `public/courses/` is a `.csv`, `.ipynb`, `.py`, `.md`, or an image.
 
 Also add `course/courses/`, `course/.env`, and `course/.preview/` to the root `.gitignore`.

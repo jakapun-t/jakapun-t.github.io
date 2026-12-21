@@ -41,9 +41,13 @@ function contentStrings() {
     return [];
   }
   const out = new Set();
+  // Talk handouts are published open in public/talks/, so their words prove nothing. One of them says
+  // "localStorage", which is also in StatiCrypt's own code, and that flagged every encrypted page.
+  const openFiles = path.join(dir, 'talks', 'files');
   const walk = (d) => {
     for (const e of fs.readdirSync(d, { withFileTypes: true })) {
       const f = path.join(d, e.name);
+      if (f === openFiles) continue;
       if (e.isDirectory()) walk(f);
       else if (e.name.endsWith('.md')) collect(fs.readFileSync(f, 'utf8'), out);
     }

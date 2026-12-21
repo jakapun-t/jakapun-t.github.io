@@ -7,7 +7,7 @@
 set -uo pipefail
 export PATH="/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin"
 REPO="/Users/jakapuntachaiya/Documents/chula/Project/My Github Profile"
-COURSES="nlp-basic nlp stats-dh"
+COURSES="nlp-basic nlp stats-dh llm"
 LOG="$HOME/Library/Logs/course-daily-publish.log"
 exec >>"$LOG" 2>&1
 echo "=== $(date '+%Y-%m-%d %H:%M:%S')"
@@ -27,6 +27,8 @@ TMP="$(mktemp)"
 for c in $COURSES; do
   npm --prefix course run -s publish -- "$c" >"$TMP" 2>&1
   status=$?
+  # a new course whose password is not in course/.env yet must not stop the others
+  if [ $status -ne 0 ] && grep -q "No password: set" "$TMP"; then echo "skipped $c: no password set yet"; continue; fi
   grep -v -i "password" "$TMP"
   [ $status -eq 0 ] || { rm -f "$TMP"; git checkout -q -- public/courses; fail "publish $c failed"; }
 done

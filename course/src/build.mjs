@@ -19,7 +19,8 @@ import { releaseOf, todayBangkok } from './release.mjs';
 
 // COURSE_SOURCES lets tests build from another folder
 export const COURSES_DIR = process.env.COURSE_SOURCES ? path.resolve(process.env.COURSE_SOURCES) : path.join(COURSE_DIR, 'courses');
-export const PREVIEW_DIR = path.join(COURSE_DIR, '.preview');
+// COURSE_PREVIEW writes the preview somewhere else (building one lesson on its own)
+export const PREVIEW_DIR = process.env.COURSE_PREVIEW ? path.resolve(process.env.COURSE_PREVIEW) : path.join(COURSE_DIR, '.preview');
 
 export function listCourses() {
   if (!fs.existsSync(COURSES_DIR)) return [];
@@ -34,24 +35,35 @@ export function loadCourse(slug) {
   const ymlPath = path.join(dir, 'course.yml');
   if (!fs.existsSync(ymlPath)) throw new Error(`No course "${slug}" (expected ${path.relative(COURSE_DIR, ymlPath)})`);
   const course = { slug, ...loadYaml(fs.readFileSync(ymlPath, 'utf8')) };
-  const lectures = fs
-    .readdirSync(dir)
-    .filter((f) => /^lesson\d+.*\.md$/.test(f))
-    .sort()
-    .map((f) => {
-      const file = path.join(dir, f);
-      const rel = path.relative(COURSE_DIR, file);
-      const lecture = parseLecture(fs.readFileSync(file, 'utf8'), rel);
-      return { slug: f.replace(/\.md$/, ''), file, rel, ...lecture };
-    })
-    .sort((a, b) => Number(a.meta.lesson) - Number(b.meta.lesson));
+  const readAll = (pattern) =>
+    fs
+      .readdirSync(dir)
+      .filter((f) => pattern.test(f))
+      .sort()
+      .map((f) => {
+        const file = path.join(dir, f);
+        const rel = path.relative(COURSE_DIR, file);
+        const lecture = parseLecture(fs.readFileSync(file, 'utf8'), rel);
+        return { slug: f.replace(/\.md$/, ''), file, rel, ...lecture };
+      });
+  const lectures = readAll(/^lesson\d+.*\.md$/).sort((a, b) => Number(a.meta.lesson) - Number(b.meta.lesson));
   const seen = new Map();
   for (const l of lectures) {
     if (l.meta.lesson == null || !Number.isInteger(Number(l.meta.lesson))) throw new LectureError(l.rel, 1, 'front matter needs "lesson:" (its running number in the course, e.g. lesson: 10)');
     if (seen.has(Number(l.meta.lesson))) throw new LectureError(l.rel, 1, `lesson ${l.meta.lesson} is also used by ${seen.get(Number(l.meta.lesson))}`);
     seen.set(Number(l.meta.lesson), l.rel);
   }
-  return { dir, course, lectures };
+  // Handouts (2026-12): assignment, project and exam-guide pages, `handout-<code>-*.md` with front matter `handout: a1`
+  // (two characters, also the prefix of its section IDs). They have no lesson number and stay out of prev / next.
+  const handouts = readAll(/^handout-.*\.md$/);
+  const codes = new Map();
+  for (const h of handouts) {
+    const code = String(h.meta.handout ?? '');
+    if (!/^[a-z][a-z\d]$/.test(code)) throw new LectureError(h.rel, 1, 'front matter needs "handout:" (a two-character code, e.g. handout: a1)');
+    if (codes.has(code)) throw new LectureError(h.rel, 1, `handout ${code} is also used by ${codes.get(code)}`);
+    codes.set(code, h.rel);
+  }
+  return { dir, course, lectures, handouts };
 }
 
 // Returns { course, pages: [{ name, html }], skipped } for one course. Throws LectureError on
@@ -62,21 +74,24 @@ export function loadCourse(slug) {
 //   released: false → build every lesson, with a "not published yet" badge on unreleased ones
 export async function buildCourse(slug, { dev = false, released = false } = {}) {
   await initHighlighter();
-  const { dir, course, lectures } = loadCourse(slug);
+  const { dir, course, lectures, handouts } = loadCourse(slug);
   const today = todayBangkok();
-  for (const l of lectures) l.release = releaseOf(course, l, today);
+  for (const l of [...lectures, ...handouts]) l.release = releaseOf(course, l, today);
   const built = released ? lectures.filter((l) => l.release.released) : lectures;
   // prev / next follow the lesson numbers, not the calendar
   const navInfo = (l) => (l ? { slug: l.slug, lesson: Number(l.meta.lesson), title: l.meta.title, title_th: l.meta.title_th } : null);
 
   const pages = [];
-  for (const lec of built) {
+  const builtHandouts = released ? handouts.filter((h) => h.release.released) : handouts;
+  for (const lec of [...built, ...builtHandouts]) {
     const meta = lec.meta;
     const index = built.indexOf(lec);
     if (!meta.title) throw new LectureError(lec.rel, 1, 'front matter needs "title:"');
-    const lessonPad = String(meta.lesson).padStart(2, '0');
+    const isHandout = meta.handout != null;
+    const lessonPad = isHandout ? String(meta.handout) : String(meta.lesson).padStart(2, '0');
+    const idPrefix = isHandout ? `${lessonPad}-` : `l${lessonPad}-`;
     for (const s of lec.sections) {
-      if (!s.id.startsWith(`l${lessonPad}-`)) throw new LectureError(lec.rel, s.line, `section ID "${s.id}" should start with l${lessonPad}- for lesson ${meta.lesson}`);
+      if (!s.id.startsWith(idPrefix)) throw new LectureError(lec.rel, s.line, `section ID "${s.id}" should start with ${idPrefix} on this page`);
     }
 
     const files = {};
@@ -128,8 +143,8 @@ export async function buildCourse(slug, { dev = false, released = false } = {}) 
       sectionsHtml,
       toc,
       sectionCount: lec.sections.length,
-      lessonNav: lessonNavHtml(navInfo(built[index - 1]), navInfo(built[index + 1])),
-      scheduled: scheduleFor(course, meta.lesson),
+      lessonNav: isHandout ? '' : lessonNavHtml(navInfo(built[index - 1]), navInfo(built[index + 1])),
+      scheduled: isHandout ? null : scheduleFor(course, meta.lesson),
       release: lec.release,
       files,
       dev,
@@ -139,8 +154,8 @@ export async function buildCourse(slug, { dev = false, released = false } = {}) 
     });
     pages.push({ name: `${lec.slug}.html`, html, lecture: lec });
   }
-  pages.push({ name: 'index.html', html: courseHomeHtml(course, lectures, dev, released) });
-  const skipped = lectures.filter((l) => !built.includes(l)).map((l) => ({ name: `${l.slug}.html`, lesson: Number(l.meta.lesson), release: l.release.date }));
+  pages.push({ name: 'index.html', html: courseHomeHtml(course, lectures, dev, released, handouts) });
+  const skipped = [...lectures.filter((l) => !built.includes(l)), ...handouts.filter((h) => !builtHandouts.includes(h))].map((l) => ({ name: `${l.slug}.html`, lesson: Number(l.meta.lesson), release: l.release.date }));
   return { course, pages, skipped };
 }
 
@@ -151,7 +166,7 @@ export function scheduleFor(course, lesson) {
 
 // Course home: this year's schedule from course.yml, linking the lessons that exist. With
 // `released`, a lesson whose release date has not come shows that date instead of a link.
-function courseHomeHtml(course, lectures, dev, released) {
+function courseHomeHtml(course, lectures, dev, released, handouts = []) {
   const byLesson = new Map(lectures.map((l) => [Number(l.meta.lesson), l]));
   const entries = course.schedule?.length ? course.schedule : lectures.map((l) => ({ lesson: l.meta.lesson }));
   const items = entries
@@ -176,11 +191,28 @@ function courseHomeHtml(course, lectures, dev, released) {
     })
     .join('');
   const sectionsHtml = `<section class="card section"><div class="section-body"><div class="section-head"><h2 id="sched-title">${T(['ตารางเรียน', 'Schedule'])}</h2></div><ul class="sched" aria-labelledby="sched-title">${items}</ul></div></section>`;
+  // assignments, project and exam guide: one row each, with its due date
+  const hItems = handouts
+    .map((h) => {
+      const m = h.meta;
+      const due = formatDate(m.due);
+      const when = due ? T([`ส่ง ${due[0]}`, `Due ${due[1]}`]) : m.when_en || m.when_th ? T([m.when_th ?? m.when_en, m.when_en ?? m.when_th]) : '';
+      const name = `<span class="sched-n">${T([m.label_th ?? m.label_en ?? '', m.label_en ?? m.label_th ?? ''])}</span><span class="sched-name"><span lang="en">${esc(m.title)}</span>${m.title_th ? `<span class="cell-sub" data-only="th">${esc(m.title_th)}</span>` : ''}</span>`;
+      const head = `<span class="sched-when">${when}</span>`;
+      if (h.release.released) return `<li class="sched-row is-open">${head}<a class="sched-title" href="${h.slug}.html">${name}</a></li>`;
+      const opens = formatDate(h.release.date);
+      if (released) return `<li class="sched-row">${head}<span class="sched-title">${name}<span class="sched-soon">${T(UI.opens(opens))}</span></span></li>`;
+      return `<li class="sched-row is-open">${head}<a class="sched-title" href="${h.slug}.html">${name}<span class="badge-unreleased">${T(UI.unreleased(opens))}</span></a></li>`;
+    })
+    .join('');
+  const handoutsHtml = hItems
+    ? `<section class="card section"><div class="section-body"><div class="section-head"><h2 id="handouts-title">${T(['งานและโปรเจกต์', 'Assignments and project'])}</h2></div><ul class="sched" aria-labelledby="handouts-title">${hItems}</ul></div></section>`
+    : '';
   return pageHtml({
     course,
     meta: { lesson: '', title: course.title, title_th: course.title_th, lead_th: course.lead_th, lead_en: course.lead_en },
     lessonPad: '',
-    sectionsHtml,
+    sectionsHtml: sectionsHtml + handoutsHtml,
     toc: '',
     sectionCount: lectures.length,
     lessonNav: '',

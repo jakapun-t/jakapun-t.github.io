@@ -596,7 +596,7 @@ function renderCode(n, output, stepOutputs, ctx, prompt = null) {
   }
 
   const file = n.attrs.file;
-  const base = file ? file.replace(/\.[^.]+$/, '') : `lesson${ctx.lessonPad}_cell${cell}`;
+  const base = file ? file.replace(/\.[^.]+$/, '') : `${/^\d+$/.test(ctx.lessonPad) ? 'lesson' : ''}${ctx.lessonPad}_cell${cell}`;
   const copyId = ctx.addFile({ text: copyText });
   let downloadBtn = '';
   if (isPython && env === 'colab') {

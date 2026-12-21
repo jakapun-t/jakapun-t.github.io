@@ -85,7 +85,7 @@
 .fx .stp-has-media .stp-slider { flex-direction: row; align-items: center; gap: calc(12 * var(--ix)); }
 .fx .stp-has-media .stp-slider input { flex: 1; min-height: calc(30 * var(--ix)); }
 .fx .stp-has-media .stp-ticks { height: calc(20 * var(--ix)); margin-left: auto; width: 100%; }
-.fx .stp-has-media .stp-media svg { width: auto; max-width: 100%; max-height: calc(var(--stp-fx-h, 338) * var(--u)); margin: 0 auto; }
+.fx .stp-has-media .stp-media svg { width: auto; max-width: 100%; max-height: min(calc(var(--stp-fx-h, 338) * var(--u)), var(--stp-fit, 100vh)); margin: 0 auto; }
 .fx .stp:not(.stp-has-media) .ixp-body { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); grid-template-rows: auto auto 1fr; column-gap: calc(28 * var(--ix)); align-items: start; }
 .fx .stp:not(.stp-has-media) .stp-control { grid-column: 1; grid-row: 1; }
 .fx .stp:not(.stp-has-media) .stp-panel:not([hidden]) { display: contents; }
