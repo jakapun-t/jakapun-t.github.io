@@ -63,6 +63,7 @@ export const courses: Course[] = [
       'The course follows the training pipeline from pretraining through supervised and parameter-efficient fine-tuning to preference alignment. Topics include LoRA, RLHF, PPO, DPO, GRPO, quantization, decoding strategies, and efficient deployment.',
       'Later work moves from individual models to LLM-powered systems: prompting, hallucination, RAG, tool use, agents, multimodal models, and diffusion systems. Assignments cover fine-tuning and RAG, culminating in a research- or application-oriented capstone project.',
     ],
+    materials: { href: 'courses/llm/index.html', program: 'LangTech', term: 'Spring 2027', language: 'Thai' },
     progression: 'Language Modeling → Transformer → Pretraining → Fine-Tuning → Alignment → Inference → RAG / Agents → LLM Applications',
     topics: [
       { title: 'Language Modeling Foundations', items: ['Statistical and neural language models', 'N-grams and sequence probability', 'Next-token prediction'] },
