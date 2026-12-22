@@ -333,6 +333,12 @@ The same page, toggled with the **Focus** button or the **F** key. See `referenc
   sorter) drops the frames they would make (as on transforms and plot cells); put a compact `::: focus {page=false}` copy beside them for the projector.
 - Exercise frames show the question and, one step later, the answers, without the page's "Exercise · 3 min ·
   On your own" label (teacher's request, 2026-10-18). A table-question exercise with 4+ answers lays them out 2×2.
+- **`focus_answers: true`** (course.yml; added 2026-12, only `llm` has it; the teacher wants `stats-dh` left as it is): step 1 of an
+  exercise frame is the page's whole question, shrunk to fit; the next steps show the written answer beside the short
+  `::: focus {page=false}` reminder (long answers split into 2-3 steps). The slide PDF prints the whole question, no answer.
+  The question on the page must hold all its data: never put a table or number only in the projector copy.
+- `{excerpt}` on a code cell (added 2026-12) marks a few key lines shown on the projector in place of long code, so it has no
+  Copy or Download button. The page keeps the full cell.
 - Frame chrome: top bar `W05-S02 · <English heading>` and `ขั้นที่ 2 / 3` (step 2 of 3). Bottom:
   step dots and the key hints `→ ขั้นถัดไป · ← ย้อนกลับ · F ออก` (next, back, exit).
 - What makes a frame:
