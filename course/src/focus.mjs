@@ -326,13 +326,59 @@ function focusFrame(n, exercise, answer, head, frame, ctx) {
   const visualOnly = n.children.every((c) => (c.type === 'fence' && ['figure', 'cards'].includes(c.lang)) || c.type === 'table' || (c.type === 'container' && c.name === 'transform'));
   if (!exercise) return frame('focus', `${head(visualOnly ? ' fx-head-sm' : '')}<div class="fx-body">${content}</div>`);
 
-  const steps = [`<div class="fx-step" data-step="0">${content}</div>`];
-  if (answer) steps.push(`<div class="fx-step" data-step="1">${answerCards(answer)}</div>`);
+  // "- 1. question" would show a bullet and a number: keep the number only
+  const question = ctx.focusAnswers ? content.replace(/<li>(?=\s*(?:<p>)?\s*(?:<span[^>]*>)?\s*\d+[.)]\s)/g, '<li class="fx-numbered">') : content;
+  const steps = [`<div class="fx-step" data-step="0">${question}</div>`];
+  const texts = answer && ctx.focusAnswers ? answerTexts(answer, ctx) : [];
+  if (texts.length) texts.forEach((html, k) => steps.push(`<div class="fx-step fx-step-answer" data-step="${k + 1}">${html}</div>`));
+  else if (answer) steps.push(`<div class="fx-step" data-step="1">${answerCards(answer)}</div>`);
   return frame(
     'exercise',
-    `${head(' fx-head-sm')}<div class="fx-body fx-reveal">${steps.join('')}</div>`,
+    `${head(' fx-head-sm')}<div class="fx-body fx-reveal">${steps.join('')}${ctx.focusAnswers ? fullQuestion(n, exercise, ctx) : ''}</div>`,
     { steps: steps.length, extra: answer ? ' data-answer="1"' : '' },
   );
+}
+
+// The page's whole question, shown across the frame until the answer appears; the short ::: focus copy then stays
+// beside the answer. Text and tables only: a question with a picture or code keeps its short copy. templates/focus.js
+// fits the size, and falls back to the short copy when the question cannot fit.
+function fullQuestion(n, exercise, ctx) {
+  const plain = (c) => ['md', 'table'].includes(c.type) || (c.type === 'container' && ['th', 'en'].includes(c.name) && c.children.every(plain));
+  const parts = exercise.children.filter((c) => !(c.type === 'container' && ['focus', 'answer'].includes(c.name)));
+  if (!n.children.every(plain) || !parts.length || !parts.every(plain)) return '';
+  return `<div class="fx-full">${renderBlocks(parts, ctx)}</div>`;
+}
+
+// `focus_answers: true` (course.yml): an answer written as ::: th / ::: en text shows on the projector as
+// that text, beside the question. A long one takes two or three steps, a few list items at a time.
+// Without the option such an answer step is empty (llm, 2026-12-22).
+function answerTexts(answer, ctx) {
+  if (/fx-answer-card/.test(answerCards(answer))) return [];
+  const size = (nodes) => Math.max(0, ...nodes.map((c) => (c.children ? c.children.reduce((t, x) => t + (x.text ?? '').length, 0) : (c.text ?? '').length)));
+  const isItem = (l) => /^(?:\d+[.)]|[-*])\s/.test(l);
+  const lists = answer.children.map((c) => (['th', 'en'].includes(c.name) && c.children?.length === 1 && c.children[0].type === 'md' ? c.children[0].text.split('\n') : null));
+  const counts = lists.map((l) => (l ? l.filter(isItem).length : 0));
+  const same = counts.length && counts.every((n) => n > 1 && n === counts[0]);
+  const pages = same ? Math.min(3, counts[0], Math.ceil(size(answer.children) / 500)) : 1;
+  // deal the items to the pages by length, measured on the longer language
+  const lens = Array.from({ length: same ? counts[0] : 0 }, () => 0);
+  if (same) for (const l of lists) { let k = -1; const own = lens.map(() => 0); for (const line of l) { if (isItem(line)) k++; if (k >= 0) own[k] += line.length; } own.forEach((n, i) => { lens[i] = Math.max(lens[i], n); }); }
+  const total = lens.reduce((t, n) => t + n, 0);
+  let run = 0;
+  const pageOf = lens.map((n) => { const at = Math.min(pages - 1, Math.floor(((run + n / 2) / total) * pages)); run += n; return at; });
+  const out = [];
+  for (let pg = 0; pg < pages; pg++) {
+    const nodes = pages === 1 ? answer.children : answer.children.map((c, i) => {
+      let k = -1;
+      const text = lists[i].filter((line) => { if (isItem(line)) k++; return k < 0 ? pg === 0 : pageOf[k] === pg; }).join('\n');
+      return { ...c, children: [{ ...c.children[0], text }] };
+    });
+    const hasTable = answer.children.some((c) => c.type === 'table' || (c.children ?? []).some((x) => x.type === 'table'));
+    const len = size(nodes) + (hasTable ? 600 : 0);
+    if (!len) continue;
+    out.push(`<div class="fx-answer-text fx-answer-${len > 430 ? 'sm' : len > 260 ? 'md' : 'lg'}">${renderBlocks(nodes, ctx)}</div>`);
+  }
+  return out;
 }
 
 function answerCards(answer) {

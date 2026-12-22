@@ -136,13 +136,54 @@ html.fx-on, html.fx-on body { overflow: hidden; }
 .fx-k-focus .table-scroll .df-table { font-size: max(15px, calc(16 * var(--u))); }
 .fx-k-focus .table-scroll .df-table th, .fx-k-focus .table-scroll .df-table td { padding: calc(3 * var(--u)) calc(12 * var(--u)); }
 /* an exercise whose question is a plain table (L11-S22): questions left, answers revealed right */
-.fx-reveal:has(.data-table):not(:has(.df)) { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: calc(28 * var(--u)); align-items: start; align-self: stretch; }
-.fx-reveal:has(.data-table):not(:has(.df)) .fx-answers { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: calc(10 * var(--u)); }
-.fx-reveal:has(.data-table):not(:has(.df)) .fx-answer-card { min-width: 0; padding: calc(8 * var(--u)) calc(16 * var(--u)); text-align: left; }
-.fx-reveal:has(.data-table):not(:has(.df)) .fx-answer-term { font-size: max(16px, calc(24 * var(--u))); }
-.fx-reveal:has(.data-table):not(:has(.df)) .fx-answer-meaning { font-size: max(16px, calc(17 * var(--u))); line-height: 1.45; }
+.fx-reveal:has(.fx-step .data-table):not(:has(.df)) { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: calc(28 * var(--u)); align-items: start; align-self: stretch; }
+.fx-reveal:has(.fx-step .data-table):not(:has(.df)) .fx-answers { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: calc(10 * var(--u)); }
+.fx-reveal:has(.fx-step .data-table):not(:has(.df)) .fx-answer-card { min-width: 0; padding: calc(8 * var(--u)) calc(16 * var(--u)); text-align: left; }
+.fx-reveal:has(.fx-step .data-table):not(:has(.df)) .fx-answer-term { font-size: max(16px, calc(24 * var(--u))); }
+.fx-reveal:has(.fx-step .data-table):not(:has(.df)) .fx-answer-meaning { font-size: max(16px, calc(17 * var(--u))); line-height: 1.45; }
 /* four or more answers would run into the footer as one column: two columns instead (nlp L11-S19) */
-.fx-reveal:has(.data-table):not(:has(.df)) .fx-answers:has(> :nth-child(4)) { display: grid; grid-template-columns: 1fr 1fr; }
+.fx-reveal:has(.fx-step .data-table):not(:has(.df)) .fx-answers:has(> :nth-child(4)) { display: grid; grid-template-columns: 1fr 1fr; }
+
+/* a text answer (course.yml focus_answers): question left, answer revealed right, so nothing moves;
+   a long answer gets the wider side, a very long one comes in two or three steps */
+.fx-reveal:has(.fx-answer-text) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: calc(36 * var(--u)); align-items: start; align-self: stretch; text-align: left; }
+.fx-reveal:has(.fx-answer-md) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); }
+.fx-reveal:has(.fx-answer-sm) { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
+.fx-reveal:has(.fx-answer-text) .fx-step:first-child :is(p, li) { font-size: max(16px, calc(26 * var(--u))); line-height: 1.4; text-align: left; }
+.fx .fx-reveal:has(.fx-answer-text) .fx-step:first-child :is(ol, ul, .fx-blocks) { justify-items: start; text-align: left; align-items: stretch; }
+.fx-reveal:has(.fx-answer-text) .fx-step:first-child .fx-display { font-size: calc(38 * var(--u)); line-height: 1.4; text-align: left; }
+/* before the answer: the page's whole question across the frame (templates/focus.js fitFull sets --fq) */
+.fx-full { display: none; --fq: 28; }
+.fx-frame[data-step="0"]:not(.fx-nofull) .fx-full { display: flex; flex-direction: column; align-items: stretch; gap: calc(14 * var(--u)); align-self: stretch; grid-column: 1 / -1; text-align: left; }
+.fx-frame[data-step="0"]:not(.fx-nofull) .fx-reveal:has(.fx-full) { display: block; align-self: stretch; }
+.fx-frame[data-step="0"]:not(.fx-nofull) .fx-reveal:has(.fx-full) > .fx-step { display: none; }
+.fx .fx-full :is(p, li, td, th) { font-size: max(13px, calc(var(--fq) * var(--u))) !important; line-height: 1.45; text-align: left; }
+.fx .fx-full :is(p, ol, ul) { margin-block: 0 calc(10 * var(--u)); max-width: none; }
+.fx .fx-full :is(ol, ul) { padding-left: 1.4em; }
+.fx .fx-full li { margin-block: 0 calc(6 * var(--u)); }
+.fx .fx-full .data-table :is(td, th) { padding: calc(6 * var(--u)) calc(14 * var(--u)); line-height: 1.35; }
+.fx .fx-full .table-scroll { margin: 0 0 calc(8 * var(--u)); }
+.fx-frame.fx-fulltight[data-step="0"] .fx-take { display: none; }
+.fx .fx-frame.fx-fulltight[data-step="0"] .fx-head h2 { max-width: none; font-size: calc(44 * var(--u)); text-wrap: wrap; }
+/* printed slides carry no answer: print the whole question, not the short copy */
+html.print-slides .fx-frame .fx-reveal:has(.fx-full) { display: block; align-self: stretch; flex: none; max-height: none; overflow: visible; }
+html.print-slides .fx-frame .fx-reveal:has(.fx-full) > .fx-step { display: none !important; }
+html.print-slides .fx-frame .fx-full { display: flex; flex-direction: column; align-items: stretch; align-self: stretch; text-align: left; --fq: 26 !important; }
+.fx-answer-text { --at: 27; padding: calc(14 * var(--u)) calc(24 * var(--u)); border: calc(2 * var(--u)) solid var(--tag-exercise-border); border-radius: calc(14 * var(--u)); }
+.fx-answer-md { --at: 24; }
+.fx-answer-sm { --at: 21; }
+.fx .fx-reveal .fx-numbered { list-style: none; }
+.fx .fx-reveal .fx-numbered::before { content: none; }
+/* the parts of a long answer share one place: only the current part shows */
+.fx-reveal > .fx-step-answer { grid-area: 1 / 2; }
+.fx-reveal > .fx-step-answer.is-past { visibility: hidden; }
+.fx .fx-answer-text .data-table :is(td, th) { font-size: max(13px, calc(19 * var(--u))) !important; line-height: 1.3; padding: calc(4 * var(--u)) calc(8 * var(--u)); }
+.fx-answer-text :is(p, li, td, th) { font-size: max(13px, calc(var(--at) * var(--u))) !important; line-height: 1.45; }
+.fx-answer-text :is(p, ol, ul) { margin-block: 0 calc(6 * var(--u)); }
+.fx-answer-text li { margin-block: 0 calc(4 * var(--u)); }
+.fx-answer-text :is(ol, ul) { padding-left: 1.3em; }
+.fx-answer-text .katex { font-size: 1.05em; }
+.fx-answer-text .katex-display { margin: calc(6 * var(--u)) 0; }
 
 /* ---------- code step-through ---------- */
 .fx-code {

@@ -105,6 +105,8 @@ export async function buildCourse(slug, { dev = false, released = false } = {}) 
       promptSwitch: (meta.prompt_switch ?? course.prompt_switch) === true,
       promptLang: course.lang === 'en' ? 'en' : 'th',
       // `focus: full` (course.yml or front matter): the projector frames keep the page's text (talks, 2026-12; src/focus.mjs)
+      // `focus_answers: true`: text answers of an exercise show on its projector frame (src/focus.mjs answerText)
+      focusAnswers: (meta.focus_answers ?? course.focus_answers) === true,
       focusFull: (meta.focus ?? course.focus) === 'full',
       chartData: meta.chart_data ?? null, // default table for plot cells' cols= snippets
       chartDataName: meta.chart_data_name ?? null,

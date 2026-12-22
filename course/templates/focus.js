@@ -66,6 +66,7 @@
 
     fitFrame(f);
     fitSteps(f);
+    fitFull(f);
 
     var lastStep = si === n - 1;
     var atEnd = lastStep && fi === frames.length - 1;
@@ -94,6 +95,23 @@
     }
     box.style.zoom = String(lo);
   }
+  // an exercise's whole question (src/focus.mjs fullQuestion): the largest text that fits above the footer,
+  // or the short copy when even the smallest size does not fit
+  function fitFull(f) {
+    var full = f.querySelector('.fx-full');
+    if (!full || si !== 0) return;
+    f.classList.remove('fx-nofull', 'fx-fulltight');
+    var head = f.querySelector('.fx-head'), top = deck.querySelector('.fx-top'), bottom = deck.querySelector('.fx-bottom');
+    // a long question first gives up the summary line above it, then falls back to the short copy
+    for (var size = 32, tight = false; size >= 19; size--) {
+      if (size === 22 && !tight) { tight = true; size = 32; f.classList.add('fx-fulltight'); }
+      full.style.setProperty('--fq', size);
+      var box = full.getBoundingClientRect();
+      if (box.bottom <= bottom.getBoundingClientRect().top - 6 && (!head || !top || head.getBoundingClientRect().top >= top.getBoundingClientRect().bottom - 2) && f.scrollHeight - f.clientHeight <= 1) return;
+    }
+    f.classList.remove('fx-fulltight');
+    f.classList.add('fx-nofull');
+  }
   // a picture stepper that would be cut off at the bottom of the frame: less air above it, then a smaller picture,
   // measured on its tallest step so that every step keeps one size
   function fitSteps(f) {
@@ -118,7 +136,7 @@
       tall.hidden = true; shown.hidden = false;
     }
   }
-  window.addEventListener('resize', function () { if (!deck.hidden) { fitFrame(frames[fi]); fitSteps(frames[fi]); } });
+  window.addEventListener('resize', function () { if (!deck.hidden) { fitFrame(frames[fi]); fitSteps(frames[fi]); fitFull(frames[fi]); } });
 
   function go(delta) {
     var n = steps(frames[fi]);

@@ -659,8 +659,11 @@ function renderCode(n, output, stepOutputs, ctx, prompt = null) {
     promptPanel = `<div class="code-prompt" id="${id}"${open ? '' : ' hidden'}>${renderPrompt(prompt, { ...ctx, file: ctxFile() })}</div>`;
   }
 
+  // {excerpt}: a few key lines for the projector, not runnable alone, so there is nothing to copy or download
+  const fileBtns = n.attrs.excerpt ? '' : `<button type="button" class="btn btn-light" data-copy="${copyId}">${icon('copy')}${T(UI.copy)}</button>${downloadBtn}`;
+
   return `${pre}<figure class="code-cell" data-env="${env}"${stepAttr}${stepOut}>
-<figcaption class="code-head"><span class="code-tag">${icon('code')}${T(UI.code)}</span>${label}<span class="code-actions">${toggleBtn}${promptBtn}<button type="button" class="btn btn-light" data-copy="${copyId}">${icon('copy')}${T(UI.copy)}</button>${downloadBtn}</span></figcaption>
+<figcaption class="code-head"><span class="code-tag">${icon('code')}${T(UI.code)}</span>${label}<span class="code-actions">${toggleBtn}${promptBtn}${fileBtns}</span></figcaption>
 ${promptPanel}${foldable ? `<div class="code-fold" id="${codeId}"${collapsed ? ' hidden' : ''}>${codeHtml}${output?.attrs.plot ? '' : out}</div>${output?.attrs.plot ? out : ''}` : `${codeHtml}${out}`}
 </figure>`;
 }
